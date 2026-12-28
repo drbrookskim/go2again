@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite" // 배포: "postgresql"
+  provider = "postgresql" // 로컬 SQLite 백업 필요 시 git 이력 참고
   url      = env("DATABASE_URL")
 }
 
