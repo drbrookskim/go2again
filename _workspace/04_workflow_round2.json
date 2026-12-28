@@ -1,0 +1,111 @@
+{
+  "round": 2,
+  "confirmed": [],
+  "uncertain": [],
+  "refutedCount": 0,
+  "missingGroups": 0,
+  "implAudit": {
+    "events": [
+      {
+        "event": "session_started",
+        "implemented": true,
+        "where": "web/src/components/layout/SessionStart.tsx, web/src/app/(app)/layout.tsx, web/src/app/m/[handle]/page.tsx, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "signup_completed",
+        "implemented": true,
+        "where": "web/src/server/services/onboarding.ts, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "checkin_started",
+        "implemented": true,
+        "where": "web/src/components/checkin/CheckinProvider.tsx, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "checkin_completed",
+        "implemented": true,
+        "where": "web/src/server/services/checkin.ts, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "checkin_held",
+        "implemented": true,
+        "where": "web/src/server/services/checkin.ts, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "list_viewed",
+        "implemented": true,
+        "where": "web/src/components/home/HomeScreen.tsx, web/src/components/records/RecordsScreen.tsx, web/src/components/records/CollectionsTab.tsx, web/src/components/records/CollectionDetailScreen.tsx, web/src/components/share/FriendMapScreen.tsx, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "area_list_opened",
+        "implemented": true,
+        "where": "web/src/components/home/HomeScreen.tsx, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "place_saved",
+        "implemented": true,
+        "where": "web/src/server/services/saves.ts, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "external_map_opened",
+        "implemented": true,
+        "where": "web/src/components/place/ExternalMapButtons.tsx, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "friend_connected",
+        "implemented": true,
+        "where": "web/src/server/services/friends.ts, web/src/server/services/invites.ts, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "share_link_opened",
+        "implemented": true,
+        "where": "web/src/server/services/public-map.ts, web/src/app/m/[handle]/page.tsx, web/tests/contract/event-dictionary.test.ts"
+      },
+      {
+        "event": "places_imported",
+        "implemented": true,
+        "where": "web/src/server/services/picks.ts, web/tests/contract/event-dictionary.test.ts"
+      }
+    ],
+    "forbidden": 0,
+    "notes": "구현 감사 2회차. req_trace.py: Must 7/7, 이벤트 12/12 등장. forbidden_scan.py: 168개 파일 위반 0건. typecheck 및 lint 통과. vitest: 샌드박스 내 31/32 파일(276/277 테스트) 통과(tests/m6/held-release.test.ts의 npx spawnSync EPERM 제외), 비샌드박스에서 tests/m6/held-release.test.ts 3/3 통과. 문서 수정 없음.",
+    "reqs": [
+      {
+        "evidence": "CheckinSheet.tsx(영수증·현재위치 2종 제시, 3탭 완료, 정상 경로 텍스트 입력 0회, EX-05 receipt_failed에서만 PlaceSearch 허용), places.ts(LOCATION_RADIUS_M=150, assertSearchAllowed), visit.ts(validateCheckinInput: placeId만 필수), checkin.ts(recordVisitTx/recordUnverifiedTx에서 checkin_completed 1회 기록). tests/api/checkin.test.ts, tests/api/location-receipt.test.ts, tests/fe/checkin-flow.test.tsx 통과.",
+        "req": "REQ-01",
+        "status": "implemented"
+      },
+      {
+        "evidence": "checkin.ts(recordVisitTx: PlaceStat upsert+increment로 visitCount+1, lastVisitedAt 갱신, held/unverified 미반영, visitCount===PROMOTION_MIN_VISITS(2)일 때 promoted=true), CheckinResultModal.tsx(1회 '기록했어요', 2회 '2번째 방문이에요! 내 맛집에 올라갔어요', 3회+ 'N번째 방문이에요'), RecordsScreen.tsx(장소별 1행·내 맛집/한 번 다녀온 곳/방문 0회 분리). tests/api/checkin.test.ts, tests/api/records.test.ts 통과.",
+        "req": "REQ-02",
+        "status": "implemented"
+      },
+      {
+        "evidence": "onboarding.ts(invite/share 분기 제안), invites.ts(acceptInvite 1탭 즉시 맞팔+friend_connected channel=invite_link), friends.ts(createFriendRequest/acceptFriendRequest 양쪽 수락 시 connectFriends+friend_connected, 친구 수 미노출), OnboardingScreen.tsx·FriendsScreen.tsx(아이디 검색 없음, EX-12 거부 시 초대 링크 안내). tests/api/friends.test.ts, tests/api/contacts-limit.test.ts, tests/fe/friends-onboarding.test.tsx 통과.",
+        "req": "REQ-03",
+        "status": "implemented"
+      },
+      {
+        "evidence": "area-list.ts(성수/연남/을지로 상권 칩 필터, visibleFriendIdsOf 기반 맞팔·비private 친구 visitCount>=2만 조회, orderFriendPlaces 방문 합계/최신순 정렬, items 0건 시 getSeederPlaces 콜드 스타트), HomeScreen.tsx(초기 5곳 제한+더 보기, 위치 미요청, area_list_opened·list_viewed), place-detail.ts·PlaceDetailScreen.tsx(친구 기록 visitCount>=2·없음 중립 문구). tests/api/home.test.ts, tests/fe/home-place.test.tsx 통과.",
+        "req": "REQ-04",
+        "status": "implemented"
+      },
+      {
+        "evidence": "public-map.ts(getPublicMap: 로그인 없이 열람, openableByLink(visibility==='link')일 때만 open, non-link·없는 handle은 closed, share_link_opened에 is_member·utm_* 기록), app/m/[handle]/page.tsx(비회원 랜딩·시작 버튼, 파일 내보내기 없음), onboarding.ts(signup_completed ref=share). tests/api/public.test.ts 통과.",
+        "req": "REQ-05",
+        "status": "implemented"
+      },
+      {
+        "evidence": "schema.prisma(User.visibility 기본값 'friends', 사용자 좌표·이동 경로 컬럼 없음), visibility.ts(private/friends/link 3종 선택), CheckinSheet.tsx(위치 거부 시 즉시 영수증 촬영 전환 EX-01, 체크인 순간 1회 위치 요청), places.ts(좌표 미저장), area-list.ts·place-detail.ts·friend-map.ts·public-map.ts('나만 보기' 친구 흔적 없이 제외·중립 문구), scripts/purge-receipts.ts(30일 만료 영수증 삭제). tests/api/public.test.ts, tests/api/home.test.ts, tests/api/checkin.test.ts 통과.",
+        "req": "REQ-06",
+        "status": "implemented"
+      },
+      {
+        "evidence": "CheckinSheet.tsx(EX-01 위치 거부→영수증 전환, EX-03 오프라인 enqueueCheckin/enqueueReceipt), checkin.ts(EX-02 재체크인 허용, recordUnverifiedTx, judgeHold: same_user_within_4h / device_multi_account 시 status='held'·checkin_held 기록), reports.ts·place-detail.ts·PlaceDetailScreen.tsx(EX-07 1탭 신고·텍스트 입력 없음·User×Place 유니크 중복 1건·3건 이상 확인 필요 라벨). tests/api/checkin.test.ts, tests/m6/held-release.test.ts, tests/fe/checkin-flow.test.tsx 통과.",
+        "req": "REQ-10",
+        "status": "implemented"
+      }
+    ],
+    "verdict": "PASS"
+  }
+}

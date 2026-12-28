@@ -1,0 +1,282 @@
+'use client';
+// S-09 가본 곳 고르기 / 콜드 스타트 빈 화면 — REQ-08(AC-1·2·5), REQ-04 AC-7(초기 기록자), REQ-03(친구 초대 이동)
+// 시드 장소를 탭으로만 고른다(키보드 없음). 담은 곳은 방문 0회로 들어가고 체크인이 아니다. 지도 앱 연동은 Phase 2(D-07).
+// 담기에 성공하면 /records로 간다(리더 기본값 2). 위치·연락처 권한을 요청하지 않는다.
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { AreaChips } from '@/components/home/AreaChips';
+import { SeederList } from '@/components/home/SeederList';
+import { PageHero } from '@/components/layout/PageHero';
+import { ErrorState, RETRY_LABEL } from '@/components/states/ErrorState';
+import { Skeleton } from '@/components/states/Skeleton';
+import { Button, LinkButton } from '@/components/ui/Button';
+import { SketchArrowLeft, SketchArrowRight, SketchFriends, SketchPin } from '@/components/ui/SketchIcons';
+import { AREA_LABELS, isOneOf, MVP_AREAS } from '@/domain/constants';
+import { apiFetch } from '@/lib/fetch-api';
+import { useApiQuery } from '@/lib/use-api-query';
+import type { Area, MvpArea, PickRequest, PickResult, SeedPlacesResult, SeederPlacesResult } from '@/types/api';
+import * as T from './copy';
+
+type PickArea = MvpArea | 'all';
+
+function placeSubtitle(area: Area, category: string): string {
+  return area === 'outside' ? category : `${AREA_LABELS[area]} · ${category}`;
+}
+
+export const AFTER_PICK = '/records';
+
+const ACTION_CARD =
+  'group flex min-h-20 w-full cursor-pointer items-center justify-between gap-[var(--spacing-04)] rounded-[var(--radius-panel)] border border-line bg-surface px-[var(--spacing-05)] py-[var(--spacing-04)] text-left text-ink transition ' +
+  'hover:border-brand/40 hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+
+function BackButton({ onBack }: { onBack: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label="뒤로"
+      title="뒤로"
+      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2/80 text-ink transition hover:border-brand/50 hover:bg-brand-soft hover:text-brand active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      <SketchArrowLeft size={16} />
+    </button>
+  );
+}
+
+function ColdStart({ onChoose }: { onChoose: () => void }) {
+  const seeders = useApiQuery<SeederPlacesResult>('/api/seeder-places');
+  const hasSeeders = seeders.status === 'success' && seeders.data.items.length > 0;
+  return (
+    <>
+      <div className="mt-[var(--spacing-04)] grid grid-cols-1 gap-[var(--spacing-03)] px-[var(--spacing-05)]">
+        <button type="button" onClick={onChoose} aria-label={T.PICK_TITLE} className={ACTION_CARD}>
+          <div className="flex min-w-0 items-center gap-[var(--spacing-04)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-brand/30 bg-brand-soft text-brand">
+              <SketchPin size={20} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-ink">{T.PICK_TITLE}</p>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                공유된 전체 장소를 보고 체크해 방문예정으로 담아요
+              </p>
+            </div>
+          </div>
+          <SketchArrowRight
+            size={18}
+            className="shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-brand"
+          />
+        </button>
+
+        <Link href="/friends" aria-label={T.INVITE_FRIENDS} className={ACTION_CARD}>
+          <div className="flex min-w-0 items-center gap-[var(--spacing-04)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-2 text-ink-muted transition group-hover:border-brand/30 group-hover:text-brand">
+              <SketchFriends size={20} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-ink">{T.INVITE_FRIENDS}</p>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                친구가 다시 간 곳을 내 지도에서 함께 봐요
+              </p>
+            </div>
+          </div>
+          <SketchArrowRight
+            size={18}
+            className="shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-brand"
+          />
+        </Link>
+      </div>
+
+      {hasSeeders ? (
+        <div className="mt-[var(--spacing-04)] px-[var(--spacing-05)]">
+          <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-[var(--spacing-05)] py-[var(--spacing-04)]">
+            <SeederList items={seeders.data.items} bare />
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => void }) {
+  const router = useRouter();
+  const q = useApiQuery<SeedPlacesResult>(`/api/seed-places?area=${area}`);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [status, setStatus] = useState<'idle' | 'saving' | 'failed'>('idle');
+
+  // 상권을 바꿔도 고른 장소는 유지한다
+  useEffect(() => setStatus('idle'), [area]);
+
+  function toggle(id: string) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function submit() {
+    if (picked.size === 0 || status === 'saving') return;
+    setStatus('saving');
+    const r = await apiFetch<PickResult>('/api/picks', {
+      method: 'POST',
+      body: { placeIds: Array.from(picked) } satisfies PickRequest,
+    });
+    if (r.ok) {
+      router.push(AFTER_PICK);
+      return;
+    }
+    setStatus('failed');
+  }
+
+  let list: React.ReactNode;
+  if (q.status === 'loading') list = <Skeleton />;
+  else if (q.status === 'error') list = <ErrorState kind={q.kind} onRetry={q.retry} />;
+  else if (q.data.items.length === 0)
+    list = (
+      <div className="flex flex-col items-start gap-3 rounded-3xl border border-line bg-surface px-5 py-6 md:px-6">
+        <p className="text-base text-ink">{T.NO_SEED_PLACES}</p>
+        <LinkButton href="/friends">{T.INVITE_FRIENDS}</LinkButton>
+      </div>
+    );
+  else
+    list = (
+      <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
+        <ul className="divide-y divide-line/60">
+          {q.data.items.map(({ place, alreadyMine }) => {
+            const checked = alreadyMine || picked.has(place.placeId);
+            return (
+              <li key={place.placeId}>
+                <label
+                  className={`flex min-h-[60px] cursor-pointer items-center gap-[var(--spacing-04)] px-[var(--spacing-05)] py-[var(--spacing-03)] transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-[-2px] focus-within:outline-brand ${
+                    alreadyMine
+                      ? 'cursor-default bg-surface-2/45 opacity-75'
+                      : checked
+                        ? 'bg-brand-soft/45'
+                        : 'hover:bg-surface-2/40'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    aria-label={place.name}
+                    className="h-5 w-5 shrink-0 accent-[var(--brand)]"
+                    checked={checked}
+                    disabled={alreadyMine || status === 'saving'}
+                    onChange={() => toggle(place.placeId)}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate text-[14px] font-bold leading-[1.3] text-ink">{place.name}</span>
+                    <span className="truncate text-[12px] font-medium leading-[1.35] text-ink-muted">{placeSubtitle(place.area, place.category)}</span>
+                  </span>
+                  {alreadyMine ? (
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+                      기록됨
+                    </span>
+                  ) : null}
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+
+  return (
+    <div className="mt-[var(--spacing-04)] flex flex-col gap-[var(--spacing-04)] px-[var(--spacing-05)]">
+      <div className="flex flex-col gap-[var(--spacing-03)]">
+        <div className="flex items-center justify-between gap-[var(--spacing-03)]">
+          <div className="flex items-center gap-[var(--spacing-03)]">
+            <button
+              type="button"
+              aria-pressed={area === 'all'}
+              onClick={() => onArea('all')}
+              className={`min-h-9 cursor-pointer whitespace-nowrap rounded-full px-4 text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                area === 'all'
+                  ? 'soft-seg-active font-bold'
+                  : 'border border-line bg-surface-2/70 font-semibold text-ink-muted hover:text-ink'
+              }`}
+            >
+              전체
+            </button>
+            {q.status === 'success' ? (
+              <span className="text-xs font-medium text-ink-muted">공유된 장소 {q.data.items.length}곳</span>
+            ) : null}
+          </div>
+          {area === 'all' ? (
+            <button
+              type="button"
+              onClick={() => onArea('suwon_ingye')}
+              className="shrink-0 cursor-pointer whitespace-nowrap text-xs font-semibold text-ink-muted underline underline-offset-2 hover:text-brand"
+            >
+              동네별로 보기
+            </button>
+          ) : null}
+        </div>
+        {area !== 'all' ? <AreaChips value={area} onChange={(a) => onArea(a)} /> : null}
+      </div>
+      {list}
+      <div className="flex flex-col gap-[var(--spacing-04)] rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-05)]">
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium leading-[1.45] text-ink-muted">
+            {T.PICK_NOTICE_1}
+            <br />
+            {T.PICK_NOTICE_2}
+          </p>
+          {status === 'failed' ? (
+            <div role="alert" className="mt-1 flex flex-col items-start gap-2">
+              <p className="text-sm text-ink">{T.PICK_FAILED}</p>
+              <Button variant="secondary" onClick={() => void submit()}>
+                {RETRY_LABEL}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        <Button
+          className="w-full"
+          onClick={() => void submit()}
+          disabled={picked.size === 0 || status === 'saving'}
+          aria-busy={status === 'saving' || undefined}
+        >
+          {status === 'saving' ? T.PICKING : T.pickButton(picked.size)}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function PickScreen() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const step = params.get('step') === 'start' ? 'start' : 'choose';
+  const rawArea = params.get('area');
+  const area: PickArea = isOneOf(MVP_AREAS, rawArea) ? rawArea : 'all';
+
+  const go = (next: { step?: string; area?: PickArea }) => {
+    const p = new URLSearchParams();
+    p.set('step', next.step ?? 'choose');
+    p.set('area', next.area ?? area);
+    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
+  };
+
+  return (
+    <section>
+      <PageHero
+        eyebrow="PICK · QUICK START"
+        title={T.PICK_TITLE}
+        description={
+          step === 'start'
+            ? T.PICK_EMPTY_LINE
+            : '공유된 전체 장소를 확인하고 체크해 방문예정으로 담아 두세요.'
+        }
+        leading={<BackButton onBack={() => router.back()} />}
+      />
+      {step === 'start' ? (
+        <ColdStart onChoose={() => go({ step: 'choose', area: 'all' })} />
+      ) : (
+        <Choose area={area} onArea={(a) => go({ area: a })} />
+      )}
+    </section>
+  );
+}

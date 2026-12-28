@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>다시감 — 수원시 전체 실제 좌표 기반 SVG 지도 (1단계)</title>
+  <style>
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2');
+      font-weight: 400; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2');
+      font-weight: 600; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2');
+      font-weight: 700; font-display: swap;
+    }
+
+    :root {
+      --bg: #121316;
+      --surface: #1b1d22;
+      --surface-glass: rgba(27, 29, 34, 0.92);
+      --surface-2: #242832;
+      --fg: #f5f2eb;
+      --fg-muted: #a7a39a;
+      --border: #2b2f3a;
+      --brand: #f2b84b;
+      --brand-ink: #171614;
+      --brand-soft: rgba(242, 184, 75, 0.16);
+      --accent: #ff6b4a;
+      --shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.7);
+
+      --map-bg: #16181d;
+      --map-land: #1b1e25;
+      --map-block: #222630;
+      --map-block-stroke: rgba(255, 255, 255, 0.08);
+      --map-bldg-roof: #52607a;
+      --map-bldg-front: #262e3e;
+      --map-bldg-side: #39445a;
+      --map-bldg-stroke: rgba(255, 255, 255, 0.14);
+      --map-grid: rgba(255, 255, 255, 0.035);
+      --map-park: #1f3329;
+      --map-water: #172b3d;
+      --map-road-main: #323846;
+      --map-road-sub: #262b36;
+      --map-hwy: #4a3f28;
+      --map-border: rgba(242, 184, 75, 0.35);
+      --map-gu-border: rgba(255, 255, 255, 0.14);
+      --map-label: #a9aeb9;
+      --map-label-strong: #f5f2eb;
+      color-scheme: dark;
+    }
+    html[data-theme="light"] {
+      --bg: #faf7f2;
+      --surface: #ffffff;
+      --surface-glass: rgba(255, 255, 255, 0.94);
+      --surface-2: #f1ece2;
+      --fg: #171614;
+      --fg-muted: #625d54;
+      --border: #e3dcd0;
+      --brand: #b45309;
+      --brand-ink: #ffffff;
+      --brand-soft: #fef3c7;
+      --accent: #e05232;
+      --shadow: 0 12px 28px -12px rgba(23, 22, 20, 0.16);
+
+      --map-bg: #eae2d3;
+      --map-land: #f7f4ee;
+      --map-block: #e6dfd2;
+      --map-block-stroke: rgba(110, 96, 78, 0.22);
+      --map-bldg-roof: #fdfcfa;
+      --map-bldg-front: #d5cdbf;
+      --map-bldg-side: #eae4d9;
+      --map-bldg-stroke: rgba(110, 96, 78, 0.22);
+      --map-grid: rgba(23, 22, 20, 0.045);
+      --map-park: #cbe2c2;
+      --map-water: #9cc2ee;
+      --map-road-main: #ffffff;
+      --map-road-sub: #faf7f2;
+      --map-hwy: #f6d37f;
+      --map-border: rgba(180, 83, 9, 0.42);
+      --map-gu-border: rgba(120, 105, 85, 0.25);
+      --map-label: #6d6559;
+      --map-label-strong: #2c2620;
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Paperlogy', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      transition: background 180ms ease, color 180ms ease;
+    }
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--brand);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 0 10px var(--brand);
+    }
+    h1 { margin: 4px 0 2px; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { margin: 0; font-size: 12.5px; color: var(--fg-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--fg-muted);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .chip:hover { border-color: var(--brand); color: var(--fg); }
+    .chip.on { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 700; }
+
+    .stage {
+      position: relative;
+      height: 620px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--map-bg);
+      box-shadow: var(--shadow);
+    }
+    .stage.expanded {
+      position: fixed;
+      inset: 0;
+      height: 100dvh;
+      border-radius: 0;
+      border: none;
+      z-index: 100;
+    }
+    svg.suwon-map {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+      touch-action: none;
+      cursor: grab;
+    }
+    .stage.mode-3d .pin-g {
+      filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.28));
+    }
+    .stage.mode-3d .pin-stem { opacity: 1; }
+    .pin-stem { opacity: 0; }
+    svg.suwon-map.grabbing { cursor: grabbing; }
+
+    .scale-bar {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 5;
+      background: var(--surface-glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--fg-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .scale-line {
+      height: 5px;
+      border: 1.5px solid var(--fg-muted);
+      border-top: none;
+      transition: width 140ms ease;
+    }
+
+    .lod-2, .lod-3, .lod-4, .lod-5 { transition: opacity 180ms ease; }
+    .suwon-map[data-lod="1"] .lod-2,
+    .suwon-map[data-lod="1"] .lod-3,
+    .suwon-map[data-lod="1"] .lod-4,
+    .suwon-map[data-lod="1"] .lod-5 { opacity: 0; pointer-events: none; }
+
+    .suwon-map[data-lod="2"] .lod-3,
+    .suwon-map[data-lod="2"] .lod-4,
+    .suwon-map[data-lod="2"] .lod-5 { opacity: 0; pointer-events: none; }
+
+    .suwon-map[data-lod="3"] .lod-4,
+    .suwon-map[data-lod="3"] .lod-5 { opacity: 0; pointer-events: none; }
+    .suwon-map[data-lod="3"] .gu-label { opacity: 0.25 !important; }
+
+    .suwon-map[data-lod="4"] .lod-5 { opacity: 0; pointer-events: none; }
+    .suwon-map[data-lod="4"] .gu-label { opacity: 0.14 !important; }
+
+    .suwon-map[data-lod="5"] .gu-label { opacity: 0.08 !important; }
+
+    .badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow);
+    }
+    .badge span.muted { color: var(--fg-muted); font-weight: 500; }
+
+    .zoom-group {
+      position: absolute;
+      left: 14px;
+      bottom: 118px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+    .zoom-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .zoom-btn:last-child { border-bottom: none; font-size: 12px; color: var(--fg-muted); }
+    .zoom-btn:hover:not(:disabled) { background: var(--surface-2); }
+    .zoom-btn:disabled { opacity: 0.4; cursor: default; }
+
+    .legend {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--fg-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .sw-line { width: 16px; height: 2.5px; border-radius: 2px; }
+
+    .toggle-list-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+      border: 1px solid var(--border);
+      background: var(--surface-glass);
+      color: var(--fg);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+    .toggle-list-btn.icon-only { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+
+    .overlay-aside {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      bottom: 14px;
+      width: 340px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      padding-top: 42px;
+    }
+    .overlay-aside.hidden { display: none; }
+    .overlay-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 2px;
+    }
+
+    .place-card {
+      background: var(--surface-glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .place-card.active { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft), var(--shadow); }
+    .card-top { display: flex; gap: 10px; align-items: center; }
+    .thumb {
+      width: 56px;
+      height: 50px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--brand);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .card-name { margin: 0; font-size: 14.5px; font-weight: 700; }
+    .card-meta { font-size: 11.5px; color: var(--brand); font-weight: 600; margin-top: 2px; }
+    .card-area { font-size: 11px; color: var(--fg-muted); margin-top: 1px; }
+
+    @media (max-width: 767px) {
+      .stage { height: 520px; }
+      .legend { display: none; }
+      .zoom-group { bottom: 14px; }
+      .toggle-list-btn { top: auto; bottom: 14px; right: 14px; }
+      .overlay-aside { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 52%; padding-top: 0; padding-bottom: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>다시감 · Stage 1 Suwon Full Geo Map · v2 (3D 정투영 수정)</div>
+        <h1>수원시 전체 실제 위경도(WGS84) 지도</h1>
+        <p class="sub">장안구·팔달구·권선구·영통구 경계, 3대 하천·광교호수공원, 전철 3개 노선(1호선·수인분당선·신분당선)과 실제 가게 좌표를 투영했습니다.</p>
+      </div>
+      <div class="controls">
+        <div id="focusChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        <button type="button" class="chip" id="themeBtn">라이트</button>
+      </div>
+    </header>
+
+    <main class="stage mode-3d" id="stage">
+      <svg class="suwon-map" id="svgMap" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid slice" aria-label="수원시 전체 지도"></svg>
+
+      <div class="badge">
+        <span id="badgeTitle">수원 전체</span>
+        <span class="muted" id="badgeCount">8곳</span>
+        <span class="muted" id="badgeLod">· 1/5단계</span>
+      </div>
+
+      <div class="zoom-group" role="group" aria-label="지도 확대 축소">
+        <button type="button" class="zoom-btn" id="viewModeBtn" title="2D/3D 뷰 전환" style="font-size:11px;font-weight:700;color:var(--brand);">3D</button>
+        <button type="button" class="zoom-btn" id="expandBtn" title="전체 화면">⛶</button>
+        <button type="button" class="zoom-btn" id="zoomInBtn" title="확대">+</button>
+        <button type="button" class="zoom-btn" id="zoomOutBtn" title="축소">−</button>
+        <button type="button" class="zoom-btn" id="resetBtn" title="초기화">↺</button>
+      </div>
+
+      <div class="legend" aria-hidden="true">
+        <div class="legend-row"><span class="sw-line" style="background:#2563eb;"></span><span>1호선</span></div>
+        <div class="legend-row"><span class="sw-line" style="background:#eab308;"></span><span>수인분당선</span></div>
+        <div class="legend-row"><span class="sw-line" style="background:#dc2626;"></span><span>신분당선</span></div>
+        <div class="legend-row"><span class="sw-line" style="background:var(--accent);"></span><span>가본 곳 연결</span></div>
+      </div>
+
+      <div class="scale-bar" aria-hidden="true">
+        <span id="scaleLabel">2 km</span>
+        <span class="scale-line" id="scaleLine" style="width:64px;"></span>
+      </div>
+
+      <aside class="overlay-aside" id="overlayAside">
+        <div class="overlay-scroll" id="cardList"></div>
+      </aside>
+      <button type="button" class="toggle-list-btn icon-only" id="toggleListBtn" aria-label="목록 숨기기">›</button>
+    </main>
+  </div>
+
+  <script>
+    // 1. 실제 WGS84 (lat, lng) -> SVG (1000 x 640) 투영기 (수원시 범위)
+    const SUWON_BOUNDS = { minLat: 37.232, maxLat: 37.318, minLng: 126.942, maxLng: 127.088 };
+    const MAP_W = 1000, MAP_H = 640;
+    let is3D = true;
+    function toView(x, y) {
+      if (!is3D) return [x, y];
+      const cx = MAP_W / 2, cy = MAP_H / 2;
+      const dx = x - cx, dy = y - cy;
+      const rx = dx * 0.94 + dy * 0.26;
+      const ry = (-dx * 0.14 + dy * 0.95) * 0.62;
+      return [Number((cx + rx).toFixed(1)), Number((cy + ry).toFixed(1))];
+    }
+    function projectRaw(lat, lng) {
+      const x = 60 + ((lng - SUWON_BOUNDS.minLng) / (SUWON_BOUNDS.maxLng - SUWON_BOUNDS.minLng)) * (MAP_W - 120);
+      const y = (MAP_H - 40) - ((lat - SUWON_BOUNDS.minLat) / (SUWON_BOUNDS.maxLat - SUWON_BOUNDS.minLat)) * (MAP_H - 80);
+      return [x, y];
+    }
+    function project(lat, lng) {
+      const [rx, ry] = projectRaw(lat, lng);
+      return toView(rx, ry);
+    }
+    function pathFromCoords(coords, closed = false) {
+      const pts = coords.map(([lat, lng]) => project(lat, lng).join(','));
+      return `M ${pts.join(' L ')}${closed ? ' Z' : ''}`;
+    }
+
+    // 2. 수원시 실제 지형·행정경계·하천·도로·철도 Geo 데이터
+    const SUWON_OUTLINE = [
+      [37.314, 126.970], [37.316, 127.005], [37.312, 127.042], [37.305, 127.072],
+      [37.285, 127.084], [37.256, 127.084], [37.236, 127.068], [37.234, 127.030],
+      [37.236, 126.992], [37.246, 126.956], [37.272, 126.944], [37.298, 126.952]
+    ];
+    const GU_DIVIDERS = [
+      [[37.292, 126.968], [37.290, 127.015], [37.292, 127.056]], // 장안 / 팔달·영통 경계
+      [[37.290, 127.015], [37.272, 127.015], [37.260, 127.035], [37.252, 127.045]], // 팔달 / 권선·영통
+      [[37.272, 127.015], [37.270, 126.992], [37.266, 126.950]], // 팔달 / 권선 서측
+      [[37.292, 127.038], [37.272, 127.042], [37.240, 127.042]], // 팔달·영통
+    ];
+    const GU_LABELS = [
+      { name: '장안구', lat: 37.303, lng: 127.004 },
+      { name: '팔달구', lat: 37.279, lng: 127.014 },
+      { name: '권선구', lat: 37.256, lng: 126.976 },
+      { name: '영통구', lat: 37.268, lng: 127.066 },
+    ];
+
+    const WATERS = [
+      { name: '황구지천', lat: 37.258, lng: 126.958, coords: [[37.310, 126.958], [37.285, 126.964], [37.262, 126.958], [37.236, 126.970]] },
+      { name: '수원천', lat: 37.262, lng: 127.019, coords: [[37.312, 127.022], [37.288, 127.019], [37.272, 127.018], [37.250, 127.016], [37.235, 127.018]] },
+      { name: '원천리천', lat: 37.255, lng: 127.048, coords: [[37.295, 127.065], [37.278, 127.058], [37.260, 127.045], [37.236, 127.040]] },
+    ];
+
+    const PARKS = [
+      { name: '광교산', coords: [[37.316, 127.008], [37.316, 127.052], [37.303, 127.048], [37.299, 127.015]], label: [37.309, 127.031], trees: [[37.311, 127.020], [37.307, 127.039], [37.304, 127.026]] },
+      { name: '팔달산', coords: [[37.286, 127.001], [37.287, 127.011], [37.277, 127.012], [37.277, 127.001]], label: [37.282, 127.006], trees: [[37.284, 127.005], [37.280, 127.008]] },
+      { name: '원천저수지', coords: [[37.287, 127.060], [37.286, 127.068], [37.277, 127.066], [37.278, 127.059]], label: [37.282, 127.063], water: true },
+      { name: '신대저수지', coords: [[37.291, 127.071], [37.291, 127.078], [37.281, 127.077], [37.282, 127.070]], label: [37.286, 127.074], water: true },
+      { name: '서호저수지', coords: [[37.280, 126.986], [37.280, 126.993], [37.274, 126.992], [37.274, 126.986]], label: [37.277, 126.989], water: true },
+      { name: '일월저수지', coords: [[37.289, 126.968], [37.289, 126.978], [37.281, 126.977], [37.281, 126.968]], label: [37.285, 126.973], water: true },
+      { name: '만석공원', coords: [[37.303, 126.995], [37.303, 127.005], [37.297, 127.004], [37.297, 126.995]], label: [37.300, 127.000], trees: [[37.301, 126.998], [37.299, 127.002]] },
+      { name: '효원공원', coords: [[37.265, 127.035], [37.265, 127.042], [37.260, 127.041], [37.260, 127.035]], label: [37.262, 127.038], trees: [[37.263, 127.037]] },
+      { name: '영흥수목원', coords: [[37.264, 127.064], [37.265, 127.073], [37.258, 127.072], [37.258, 127.064]], label: [37.261, 127.068], trees: [[37.262, 127.067], [37.260, 127.070]] },
+    ];
+
+    // 주요 시가지 건물 밀집 블록 (위경도 중심점 기준)
+    const URBAN_CLUSTERS = [
+      // 행궁·팔달
+      [37.285, 127.013], [37.283, 127.016], [37.281, 127.014], [37.279, 127.017], [37.276, 127.014],
+      // 인계·매탄
+      [37.266, 127.028], [37.264, 127.031], [37.264, 127.035], [37.261, 127.030], [37.261, 127.036], [37.268, 127.044], [37.263, 127.048],
+      // 광교·아주대
+      [37.291, 127.048], [37.289, 127.054], [37.286, 127.052], [37.283, 127.046], [37.292, 127.064],
+      // 영통·망포
+      [37.254, 127.068], [37.252, 127.073], [37.249, 127.069], [37.246, 127.058], [37.244, 127.054],
+      // 수원역·세류·화서
+      [37.268, 126.998], [37.264, 127.002], [37.270, 127.004], [37.286, 126.991], [37.252, 127.008],
+      // 정자·조원·호매실
+      [37.302, 126.988], [37.298, 126.976], [37.304, 127.012], [37.264, 126.960], [37.258, 126.964],
+    ];
+
+    const ROADS = [
+      // 영동고속도로 (북쪽 동서)
+      { type: 'hwy', name: '영동고속도로', labelAt: [37.308, 126.992], coords: [[37.306, 126.946], [37.309, 126.988], [37.303, 127.022], [37.299, 127.056], [37.297, 127.086]] },
+      // 과천봉담 / 서수원대로
+      { type: 'hwy', coords: [[37.314, 126.956], [37.286, 126.954], [37.260, 126.954], [37.238, 126.962]] },
+      // 경수대로(1번국도)
+      { type: 'main', name: '경수대로', labelAt: [37.296, 127.012], coords: [[37.314, 126.994], [37.300, 127.008], [37.282, 127.022], [37.264, 127.027], [37.236, 127.028]] },
+      // 정조로
+      { type: 'sub', name: '정조로', labelAt: [37.288, 127.013], coords: [[37.294, 127.011], [37.284, 127.014], [37.275, 127.016], [37.258, 127.016]] },
+      // 중부대로 / 창룡대로
+      { type: 'main', name: '중부대로', labelAt: [37.279, 127.046], coords: [[37.276, 126.948], [37.282, 127.002], [37.285, 127.025], [37.278, 127.050], [37.272, 127.084]] },
+      // 효원로 / 덕영대로
+      { type: 'main', name: '효원로', labelAt: [37.263, 127.044], coords: [[37.266, 126.948], [37.266, 127.000], [37.263, 127.032], [37.256, 127.065], [37.250, 127.084]] },
+      // 매산로 / 세지로
+      { type: 'sub', coords: [[37.268, 127.000], [37.274, 127.016], [37.276, 127.028], [37.266, 127.038]] },
+      // 권광로 / 삼성로 / 영통로
+      { type: 'sub', name: '권광로', labelAt: [37.270, 127.034], coords: [[37.282, 127.034], [37.263, 127.034], [37.240, 127.034]] },
+      { type: 'sub', coords: [[37.278, 127.048], [37.258, 127.050], [37.238, 127.050]] },
+      { type: 'sub', name: '영통로', labelAt: [37.258, 127.072], coords: [[37.294, 127.062], [37.265, 127.071], [37.240, 127.074]] },
+      // 수성로 / 장안로 / 광교중앙로
+      { type: 'sub', coords: [[37.304, 126.972], [37.296, 126.992], [37.288, 127.012]] },
+      { type: 'sub', coords: [[37.295, 126.974], [37.293, 127.016], [37.292, 127.058]] },
+      { type: 'sub', coords: [[37.290, 127.044], [37.288, 127.076]] },
+      // 호매실로 / 권선로
+      { type: 'sub', coords: [[37.288, 126.960], [37.266, 126.962], [37.244, 126.972]] },
+      { type: 'sub', coords: [[37.254, 126.956], [37.252, 127.008], [37.250, 127.058], [37.246, 127.080]] },
+    ];
+
+    const RAILS = [
+      { color: '#2563eb', coords: [[37.312, 126.971], [37.298, 126.975], [37.284, 126.989], [37.266, 127.000], [37.246, 127.008], [37.235, 127.012]] }, // 1호선
+      { color: '#eab308', coords: [[37.244, 126.968], [37.250, 126.976], [37.266, 127.000], [37.265, 127.017], [37.262, 127.031], [37.255, 127.048], [37.246, 127.058], [37.251, 127.071], [37.259, 127.079]] }, // 수인분당선
+      { color: '#dc2626', coords: [[37.302, 127.044], [37.288, 127.051], [37.295, 127.068], [37.306, 127.078]] }, // 신분당선
+    ];
+
+    const STATIONS = [
+      { name: '성균관대', lat: 37.300, lng: 126.971, color: '#2563eb' },
+      { name: '화서', lat: 37.284, lng: 126.989, color: '#2563eb' },
+      { name: '수원역', lat: 37.266, lng: 127.000, color: '#2563eb' },
+      { name: '세류', lat: 37.246, lng: 127.008, color: '#2563eb' },
+      { name: '오목천', lat: 37.244, lng: 126.968, color: '#eab308' },
+      { name: '고색', lat: 37.250, lng: 126.976, color: '#eab308' },
+      { name: '매교', lat: 37.265, lng: 127.017, color: '#eab308' },
+      { name: '수원시청', lat: 37.262, lng: 127.031, color: '#eab308' },
+      { name: '매탄권선', lat: 37.255, lng: 127.048, color: '#eab308' },
+      { name: '망포', lat: 37.246, lng: 127.058, color: '#eab308' },
+      { name: '영통', lat: 37.251, lng: 127.071, color: '#eab308' },
+      { name: '청명', lat: 37.259, lng: 127.079, color: '#eab308' },
+      { name: '광교중앙', lat: 37.288, lng: 127.051, color: '#dc2626' },
+      { name: '광교', lat: 37.302, lng: 127.044, color: '#dc2626' },
+      { name: '상현', lat: 37.295, lng: 127.068, color: '#dc2626' },
+    ];
+
+    // 2.5단계/3단계 확대 시 나타나는 상세 동네·골목·상권 데이터 (LOD)
+    const NEIGHBORHOODS = [
+      { name: '행궁동', lat: 37.283, lng: 127.015 },
+      { name: '인계동', lat: 37.263, lng: 127.032 },
+      { name: '매탄동', lat: 37.265, lng: 127.046 },
+      { name: '광교신도시', lat: 37.291, lng: 127.056 },
+      { name: '영통동', lat: 37.251, lng: 127.071 },
+      { name: '망포동', lat: 37.244, lng: 127.056 },
+      { name: '화서동', lat: 37.286, lng: 126.989 },
+      { name: '정자동', lat: 37.301, lng: 126.989 },
+      { name: '조원동', lat: 37.303, lng: 127.014 },
+      { name: '호매실지구', lat: 37.262, lng: 126.961 },
+      { name: '세류동', lat: 37.249, lng: 127.009 },
+      { name: '고색동', lat: 37.249, lng: 126.976 },
+    ];
+
+    const MICRO_ALLEYS = [
+      // 행궁·행리단길·통닭골목 골목망
+      [[37.287, 127.010], [37.287, 127.019]],
+      [[37.284, 127.010], [37.284, 127.019]],
+      [[37.281, 127.011], [37.281, 127.020]],
+      [[37.278, 127.012], [37.278, 127.020]],
+      [[37.288, 127.012], [37.278, 127.013]],
+      [[37.288, 127.017], [37.278, 127.018]],
+      // 인계동·나혜석거리·인계박스 골목망
+      [[37.266, 127.029], [37.266, 127.037]],
+      [[37.264, 127.029], [37.264, 127.037]],
+      [[37.261, 127.029], [37.261, 127.037]],
+      [[37.267, 127.030], [37.260, 127.030]],
+      [[37.267, 127.032], [37.260, 127.032]],
+      [[37.267, 127.036], [37.260, 127.036]],
+      // 광교·카페거리 골목망
+      [[37.291, 127.048], [37.291, 127.068]],
+      [[37.286, 127.048], [37.286, 127.066]],
+      [[37.292, 127.052], [37.284, 127.052]],
+      [[37.292, 127.064], [37.283, 127.064]],
+      // 영통 중심상가 골목망
+      [[37.255, 127.067], [37.255, 127.076]],
+      [[37.252, 127.067], [37.252, 127.076]],
+      [[37.249, 127.067], [37.249, 127.076]],
+      [[37.256, 127.069], [37.248, 127.069]],
+      [[37.256, 127.073], [37.248, 127.073]],
+      // 수원역 로데오거리 골목망
+      [[37.268, 126.999], [37.268, 127.006]],
+      [[37.265, 126.999], [37.265, 127.006]],
+      [[37.269, 127.001], [37.263, 127.001]],
+      [[37.269, 127.004], [37.263, 127.004]],
+    ];
+
+    const MICRO_SPOTS = [
+      { name: '행리단길', lat: 37.2846, lng: 127.0124, tier: 4 },
+      { name: '나혜석거리', lat: 37.2636, lng: 127.0345, tier: 4 },
+      { name: '광교카페거리', lat: 37.2862, lng: 127.0642, tier: 4 },
+      { name: '영통중심상가', lat: 37.2522, lng: 127.0725, tier: 4 },
+      { name: '수원역로데오', lat: 37.2672, lng: 127.0032, tier: 4 },
+      // 5단계 초근접 세부 스팟·성문·교량
+      { name: '수원통닭골목', lat: 37.2804, lng: 127.0182, tier: 5 },
+      { name: '팔달문시장', lat: 37.2775, lng: 127.0168, tier: 5 },
+      { name: '화서문', lat: 37.2858, lng: 127.0092, tier: 5 },
+      { name: '창룡문', lat: 37.2882, lng: 127.0246, tier: 5 },
+      { name: '인계박스', lat: 37.2646, lng: 127.0312, tier: 5 },
+      { name: '효원공원산책로', lat: 37.2624, lng: 127.0385, tier: 5 },
+    ];
+
+    const BRIDGES = [
+      [[37.284, 127.017], [37.284, 127.021]],
+      [[37.278, 127.016], [37.278, 127.020]],
+      [[37.264, 127.044], [37.264, 127.048]],
+    ];
+
+    const LANDMARKS = [
+      { name: '화성행궁', lat: 37.282, lng: 127.011 },
+      { name: '장안문', lat: 37.290, lng: 127.013 },
+      { name: '수원월드컵경기장', lat: 37.286, lng: 127.037 },
+      { name: '아주대', lat: 37.282, lng: 127.044 },
+      { name: '삼성디지털시티', lat: 37.256, lng: 127.054 },
+      { name: '수원종합운동장', lat: 37.298, lng: 127.011 },
+    ];
+
+    // 3. 실제 places.json 수원 좌표 기반 가게 데이터
+    const PLACES = [
+      { id: 'pl_sw_01', area: '행궁', name: '행궁동 칼국수', cat: '한식', visits: 5, note: '민수 3회 · 지은 2회', lat: 37.2836, lng: 127.0138 },
+      { id: 'pl_sw_03', area: '행궁', name: '화성 성곽커피', cat: '카페', visits: 2, note: '지은 2회 다시 감', lat: 37.2852, lng: 127.0154 },
+      { id: 'pl_sw_02', area: '행궁', name: '수원 왕갈비집', cat: '고기', visits: 2, note: '민수 2회 다시 감', lat: 37.2798, lng: 127.0169 },
+      { id: 'pl_sw_05', area: '인계', name: '인계동 포차거리', cat: '주점', visits: 2, note: '지은 2회 다시 감', lat: 37.2636, lng: 127.0324 },
+      { id: 'pl_ig_01', area: '인계', name: '인계동 삼겹살', cat: '고기', visits: 2, note: '지은 2회 다시 감', lat: 37.2639, lng: 127.0321 },
+      { id: 'pl_sw_07', area: '광교', name: '광교 호수브런치', cat: '양식', visits: 3, note: '예시 데이터', lat: 37.2849, lng: 127.0652 },
+      { id: 'pl_sw_08', area: '영통', name: '영통 우동공방', cat: '일식', visits: 2, note: '예시 데이터', lat: 37.2512, lng: 127.0715 },
+      { id: 'pl_sw_09', area: '수원역', name: '수원역 마라탕', cat: '중식', visits: 2, note: '예시 데이터', lat: 37.2661, lng: 127.0014 },
+    ];
+
+    const FOCUS_ZONES = [
+      { key: '전체', label: '수원 전체', zoom: 1, lat: 37.274, lng: 127.015 },
+      { key: '행궁', label: '행궁', zoom: 2.3, lat: 37.283, lng: 127.015 },
+      { key: '인계', label: '인계', zoom: 2.4, lat: 37.2638, lng: 127.0322 },
+      { key: '광교', label: '광교', zoom: 2.2, lat: 37.2849, lng: 127.0652 },
+      { key: '영통', label: '영통', zoom: 2.2, lat: 37.2512, lng: 127.0715 },
+      { key: '수원역', label: '수원역', zoom: 2.2, lat: 37.2661, lng: 127.0014 },
+    ];
+
+    let activeFocus = '전체';
+    let activePlaceId = 'pl_sw_01';
+    let zoom = 1;
+    let pan = { x: 0, y: 0 };
+    let targetZoom = 1;
+    let targetPan = { x: 0, y: 0 };
+    let panelOpen = window.innerWidth >= 1024;
+    let animFrame = null;
+    let lastLod = '1';
+    let pinNodes = [];
+    const MIN_ZOOM = 1;
+    const MAX_ZOOM = 4.5;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function clampPan(z, p) {
+      const vw = MAP_W / z, vh = MAP_H / z;
+      const maxX = (MAP_W - vw) / 2, maxY = (MAP_H - vh) / 2;
+      return { x: clamp(p.x, -maxX, maxX), y: clamp(p.y, -maxY, maxY) };
+    }
+
+    function screenToSvgAt(clientX, clientY, z, p) {
+      const svg = document.getElementById('svgMap');
+      const rect = svg.getBoundingClientRect();
+      const vw = MAP_W / z, vh = MAP_H / z;
+      const cp = clampPan(z, p);
+      const vx = (MAP_W - vw) / 2 - cp.x;
+      const vy = (MAP_H - vh) / 2 - cp.y;
+      const scale = Math.max(rect.width / vw, rect.height / vh);
+      const offsetX = (rect.width - vw * scale) / 2;
+      const offsetY = (rect.height - vh * scale) / 2;
+      return {
+        x: vx + (clientX - rect.left - offsetX) / scale,
+        y: vy + (clientY - rect.top - offsetY) / scale,
+      };
+    }
+
+    function computeZoomAtPoint(nextZoom, clientX, clientY, baseZoom, basePan) {
+      const z = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+      const anchor = screenToSvgAt(clientX, clientY, baseZoom, basePan);
+      const svg = document.getElementById('svgMap');
+      const rect = svg.getBoundingClientRect();
+      const nextVw = MAP_W / z, nextVh = MAP_H / z;
+      const scale = Math.max(rect.width / nextVw, rect.height / nextVh);
+      const offsetX = (rect.width - nextVw * scale) / 2;
+      const offsetY = (rect.height - nextVh * scale) / 2;
+      const nextVx = anchor.x - (clientX - rect.left - offsetX) / scale;
+      const nextVy = anchor.y - (clientY - rect.top - offsetY) / scale;
+      return {
+        z,
+        p: clampPan(z, { x: (MAP_W - nextVw) / 2 - nextVx, y: (MAP_H - nextVh) / 2 - nextVy }),
+      };
+    }
+
+    function startSmoothLoop() {
+      if (animFrame) return;
+      function tick() {
+        const dz = targetZoom - zoom;
+        const dx = targetPan.x - pan.x;
+        const dy = targetPan.y - pan.y;
+        if (Math.abs(dz) < 0.001 && Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
+          zoom = targetZoom;
+          pan = { ...targetPan };
+          updateViewBox();
+          animFrame = null;
+          return;
+        }
+        zoom += dz * 0.24;
+        pan.x += dx * 0.24;
+        pan.y += dy * 0.24;
+        updateViewBox();
+        animFrame = requestAnimationFrame(tick);
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function animateTo(nextZoom, nextPan) {
+      targetZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+      targetPan = clampPan(targetZoom, nextPan);
+      startSmoothLoop();
+    }
+
+    function zoomAtPointImmediate(nextZoom, clientX, clientY) {
+      if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+      const res = computeZoomAtPoint(nextZoom, clientX, clientY, zoom, pan);
+      zoom = targetZoom = res.z;
+      pan = targetPan = res.p;
+      updateViewBox();
+    }
+
+    function updateViewBox() {
+      const svg = document.getElementById('svgMap');
+      pan = clampPan(zoom, pan);
+      const vw = MAP_W / zoom, vh = MAP_H / zoom;
+      const vx = (MAP_W - vw) / 2 - pan.x;
+      const vy = (MAP_H - vh) / 2 - pan.y;
+      svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+
+      const lod = zoom >= 2.9 ? '5' : zoom >= 2.25 ? '4' : zoom >= 1.75 ? '3' : zoom >= 1.3 ? '2' : '1';
+      if (lod !== lastLod) {
+        lastLod = lod;
+        svg.setAttribute('data-lod', lod);
+        const lodEl = document.getElementById('badgeLod');
+        if (lodEl) lodEl.textContent = `· ${lod}/5단계`;
+      }
+
+      const metersPerUnit = 13000 / (MAP_W - 120);
+      const pxPerUnit = (svg.clientWidth || MAP_W) / vw;
+      const targetMeters = zoom >= 3.0 ? 250 : zoom >= 2.0 ? 500 : zoom >= 1.4 ? 1000 : 2000;
+      const barPx = Math.round((targetMeters / metersPerUnit) * pxPerUnit);
+      const scaleLbl = document.getElementById('scaleLabel');
+      const scaleLine = document.getElementById('scaleLine');
+      if (scaleLbl && scaleLine) {
+        const txt = targetMeters >= 1000 ? `${targetMeters / 1000} km` : `${targetMeters} m`;
+        if (scaleLbl.textContent !== txt) scaleLbl.textContent = txt;
+        scaleLine.style.width = `${clamp(barPx, 28, 120)}px`;
+      }
+
+      const inv = (1 / zoom).toFixed(4);
+      for (let i = 0; i < pinNodes.length; i++) {
+        const g = pinNodes[i];
+        g.setAttribute('transform', `translate(${g.dataset.x}, ${g.dataset.y}) scale(${inv})`);
+      }
+      document.getElementById('zoomInBtn').disabled = targetZoom >= MAX_ZOOM;
+      document.getElementById('zoomOutBtn').disabled = targetZoom <= MIN_ZOOM;
+      document.getElementById('resetBtn').disabled = targetZoom === 1 && Math.abs(targetPan.x) < 1 && Math.abs(targetPan.y) < 1;
+    }
+
+    function renderMap() {
+      const svg = document.getElementById('svgMap');
+      svg.innerHTML = '';
+
+      // 격자
+      const defs = svgEl('defs');
+      const pat = svgEl('pattern', { id: 'suwonGrid', width: 40, height: 40, patternUnits: 'userSpaceOnUse' });
+      pat.appendChild(svgEl('path', { d: 'M 40 0 L 0 0 0 40', fill: 'none', stroke: 'var(--map-grid)', 'stroke-width': 1 }));
+      defs.appendChild(pat);
+      svg.appendChild(defs);
+      svg.appendChild(svgEl('rect', { x: 0, y: 0, width: MAP_W, height: MAP_H, fill: 'url(#suwonGrid)' }));
+
+      // 수원시 영역 + 구 경계 (도로·하천 아래)
+      svg.appendChild(svgEl('path', { d: pathFromCoords(SUWON_OUTLINE, true), fill: 'var(--map-land)', stroke: 'var(--map-border)', 'stroke-width': 2 }));
+      GU_DIVIDERS.forEach(c => svg.appendChild(svgEl('path', { d: pathFromCoords(c), fill: 'none', stroke: 'var(--map-gu-border)', 'stroke-width': 1.2, 'stroke-dasharray': '5 4' })));
+
+      // 공원 & 호수 (나무 심볼 + 내부 산책로 포함)
+      PARKS.forEach(p => {
+        svg.appendChild(svgEl('path', { d: pathFromCoords(p.coords, true), fill: p.water ? 'var(--map-water)' : 'var(--map-park)', stroke: 'var(--map-block-stroke)', 'stroke-width': 0.7 }));
+        if (!p.water && p.coords.length >= 4) {
+          const [p0x, p0y] = project(...p.coords[0]);
+          const [p2x, p2y] = project(...p.coords[2]);
+          const [p1x, p1y] = project(...p.coords[1]);
+          const [p3x, p3y] = project(...p.coords[3]);
+          svg.appendChild(svgEl('path', { d: `M ${p0x},${p0y} L ${p2x},${p2y} M ${p1x},${p1y} L ${p3x},${p3y}`, stroke: 'var(--map-road-main)', 'stroke-opacity': 0.55, 'stroke-width': 0.9 }));
+        }
+        p.trees?.forEach(([tlat, tlng]) => {
+          const [tx, ty] = project(tlat, tlng);
+          svg.appendChild(svgEl('circle', { cx: tx, cy: ty, r: 4, fill: 'var(--map-bg)', 'fill-opacity': 0.25 }));
+        });
+        const [lx, ly] = project(...p.label);
+        const t = svgEl('text', { x: lx, y: ly, fill: 'var(--map-label)', 'font-size': 9.5, 'font-weight': 600, 'text-anchor': 'middle' });
+        t.textContent = p.name;
+        svg.appendChild(t);
+      });
+
+      // 하천 + 물결
+      WATERS.forEach(w => {
+        svg.appendChild(svgEl('path', { d: pathFromCoords(w.coords), fill: 'none', stroke: 'var(--map-water)', 'stroke-width': 11, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        svg.appendChild(svgEl('path', { d: pathFromCoords(w.coords), fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.35, 'stroke-width': 1.4, 'stroke-dasharray': '8 10', 'stroke-linecap': 'round' }));
+        const [lx, ly] = project(w.lat, w.lng);
+        const t = svgEl('text', { x: lx, y: ly, fill: 'var(--map-label)', 'font-size': 9.5, 'font-weight': 600, 'text-anchor': 'middle' });
+        t.textContent = w.name;
+        svg.appendChild(t);
+      });
+
+      // 고속도로·간선도로·보조도로 + 도로명
+      ROADS.forEach(r => {
+        const d = pathFromCoords(r.coords);
+        if (r.type === 'hwy') {
+          svg.appendChild(svgEl('path', { d, fill: 'none', stroke: 'var(--map-block-stroke)', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+          svg.appendChild(svgEl('path', { d, fill: 'none', stroke: 'var(--map-hwy)', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        } else if (r.type === 'main') {
+          svg.appendChild(svgEl('path', { d, fill: 'none', stroke: 'var(--map-block-stroke)', 'stroke-width': 8.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+          svg.appendChild(svgEl('path', { d, fill: 'none', stroke: 'var(--map-road-main)', 'stroke-width': 6.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        } else {
+          svg.appendChild(svgEl('path', { d, fill: 'none', stroke: 'var(--map-road-sub)', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        }
+        if (r.name && r.labelAt) {
+          const [rx, ry] = project(...r.labelAt);
+          const rt = svgEl('text', { class: 'lod-2', x: rx, y: ry - 5, fill: 'var(--map-label)', 'font-size': 8.5, 'font-weight': 600, 'text-anchor': 'middle', opacity: 0.85 });
+          rt.textContent = r.name;
+          svg.appendChild(rt);
+        }
+      });
+
+      // LOD 2: 주요 랜드마크 (화성행궁·월드컵경기장·삼성디지털시티 등)
+      const lod2Group = svgEl('g', { class: 'lod-2' });
+      LANDMARKS.forEach(lm => {
+        const [lx, ly] = project(lm.lat, lm.lng);
+        lod2Group.appendChild(svgEl('circle', { cx: lx, cy: ly, r: 3, fill: 'var(--brand)', 'fill-opacity': 0.65 }));
+        const lt = svgEl('text', { x: lx, y: ly - 6, fill: 'var(--map-label)', 'font-size': 8.5, 'font-weight': 600, 'text-anchor': 'middle' });
+        lt.textContent = lm.name;
+        lod2Group.appendChild(lt);
+      });
+      svg.appendChild(lod2Group);
+
+      // LOD 3: 동네 라벨
+      const lod3Group = svgEl('g', { class: 'lod-3' });
+      NEIGHBORHOODS.forEach(nb => {
+        const [nx, ny] = project(nb.lat, nb.lng);
+        const nt = svgEl('text', { x: nx, y: ny, fill: 'var(--map-label-strong)', opacity: 0.55, 'font-size': 8.5, 'font-weight': 700, 'text-anchor': 'middle' });
+        nt.textContent = nb.name;
+        lod3Group.appendChild(nt);
+      });
+      svg.appendChild(lod3Group);
+
+      // LOD 4: 상권 골목길 + 대표 상권명
+      const lod4Group = svgEl('g', { class: 'lod-4' });
+      MICRO_ALLEYS.forEach(coords => {
+        lod4Group.appendChild(svgEl('path', { d: pathFromCoords(coords), fill: 'none', stroke: 'var(--map-road-sub)', 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+      });
+      MICRO_SPOTS.filter(s => s.tier === 4).forEach(sp => {
+        const [sx, sy] = project(sp.lat, sp.lng);
+        const st = svgEl('text', { x: sx, y: sy, fill: 'var(--brand)', 'font-size': 6.8, 'font-weight': 700, 'text-anchor': 'middle' });
+        st.textContent = sp.name;
+        lod4Group.appendChild(st);
+      });
+      svg.appendChild(lod4Group);
+
+      // LOD 5: 초근접 세부 스팟 + 하천 교량
+      const lod5Group = svgEl('g', { class: 'lod-5' });
+      BRIDGES.forEach(coords => {
+        lod5Group.appendChild(svgEl('path', { d: pathFromCoords(coords), fill: 'none', stroke: 'var(--map-road-main)', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+      });
+      MICRO_SPOTS.filter(s => s.tier === 5).forEach(sp => {
+        const [sx, sy] = project(sp.lat, sp.lng);
+        lod5Group.appendChild(svgEl('circle', { cx: sx, cy: sy - 5, r: 1.5, fill: 'var(--brand)' }));
+        const st = svgEl('text', { x: sx, y: sy, fill: 'var(--map-label-strong)', 'font-size': 5.8, 'font-weight': 700, 'text-anchor': 'middle' });
+        st.textContent = sp.name;
+        lod5Group.appendChild(st);
+      });
+      svg.appendChild(lod5Group);
+
+      // 전철 노선 & 역
+      RAILS.forEach(rail => {
+        svg.appendChild(svgEl('path', { d: pathFromCoords(rail.coords), fill: 'none', stroke: rail.color, 'stroke-opacity': 0.72, 'stroke-width': 2.5, 'stroke-dasharray': '6 4', 'stroke-linecap': 'round' }));
+      });
+      STATIONS.forEach(st => {
+        const [sx, sy] = project(st.lat, st.lng);
+        svg.appendChild(svgEl('rect', { x: sx - 4, y: sy - 4, width: 8, height: 8, rx: 2, fill: 'var(--surface)', stroke: st.color, 'stroke-width': 1.8 }));
+        const t = svgEl('text', { x: sx, y: sy + 13, fill: 'var(--map-label)', 'font-size': 9, 'font-weight': 600, 'text-anchor': 'middle' });
+        t.textContent = st.name;
+        svg.appendChild(t);
+      });
+
+      // 구 이름 라벨
+      GU_LABELS.forEach(g => {
+        const [gx, gy] = project(g.lat, g.lng);
+        const t = svgEl('text', { class: 'gu-label', x: gx, y: gy, fill: 'var(--map-label-strong)', opacity: 0.45, 'font-size': 15, 'font-weight': 700, 'text-anchor': 'middle' });
+        t.textContent = g.name;
+        svg.appendChild(t);
+      });
+
+      // 2D/3D 시가지 건물 (정투영 아이소메트릭 — 수직으로 곧게 선 3면 솔리드 빌딩)
+      const urbanGroup = svgEl('g', { class: 'lod-buildings' });
+      const bldgSpecs = [
+        // 밀집된 시가지 블록 배치 (저층·중층·타워 다양화)
+        [-22, -16, 7, 5, 7],  [-13, -17, 8, 6, 14], [-3, -16, 9, 6, 20], [8, -16, 7, 5, 11],  [17, -15, 7, 5, 9],
+        [-23, -8, 8, 6, 12],  [-13, -8, 7, 6, 24],  [-4, -8, 10, 7, 30], [8, -8, 8, 6, 16],   [18, -7, 7, 6, 11],
+        [-21, 1, 7, 6, 10],   [-12, 1, 9, 7, 18],   [-1, 2, 8, 6, 26],   [9, 1, 9, 7, 15],    [19, 2, 7, 5, 8],
+        [-19, 10, 8, 6, 9],   [-9, 10, 8, 6, 22],   [2, 10, 9, 7, 34],   [13, 10, 7, 6, 12],
+      ];
+      // 철도·하천과 겹치는 건물 제외용 간단한 거리 체크
+      function distToSegSq(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        let t = lenSq ? ((px - x1) * dx + (py - y1) * dy) / lenSq : 0;
+        t = Math.max(0, Math.min(1, t));
+        const cx = x1 + t * dx, cy = y1 + t * dy;
+        return (px - cx) * (px - cx) + (py - cy) * (py - cy);
+      }
+      const railRawSegs = [];
+      RAILS.forEach(rail => {
+        for (let i = 0; i < rail.coords.length - 1; i++) {
+          railRawSegs.push([...projectRaw(...rail.coords[i]), ...projectRaw(...rail.coords[i + 1])]);
+        }
+      });
+      const waterRawSegs = [];
+      WATERS.forEach(w => {
+        for (let i = 0; i < w.coords.length - 1; i++) {
+          waterRawSegs.push([...projectRaw(...w.coords[i]), ...projectRaw(...w.coords[i + 1])]);
+        }
+      });
+      function isClearFootprint(rx, ry, rw, rh) {
+        const mx = rx + rw / 2, my = ry + rh / 2;
+        for (let i = 0; i < railRawSegs.length; i++) {
+          const [x1, y1, x2, y2] = railRawSegs[i];
+          if (distToSegSq(mx, my, x1, y1, x2, y2) < 64) return false;
+        }
+        for (let i = 0; i < waterRawSegs.length; i++) {
+          const [x1, y1, x2, y2] = waterRawSegs[i];
+          if (distToSegSq(mx, my, x1, y1, x2, y2) < 81) return false;
+        }
+        return true;
+      }
+
+      const allBldgs = [];
+      URBAN_CLUSTERS.forEach(([clat, clng], ci) => {
+        const [rcx, rcy] = projectRaw(clat, clng);
+        // 행궁동(앞 5개)은 낮은 한옥/저층, 인계·광교·영통(중반)은 고층 타워 스카이라인
+        const tallBoost = ci < 5 ? 0.36 : ci < 18 ? 0.95 : 0.65;
+        bldgSpecs.forEach(([dx, dy, w, h, baseBh], bi) => {
+          const rx = rcx + dx, ry = rcy + dy;
+          if (!isClearFootprint(rx, ry, w, h)) return;
+          const bh = Math.max(4, Math.round((baseBh + ((ci * 5 + bi * 7) % 10) * 1.1) * tallBoost));
+          const bNW = toView(rx, ry);
+          const bNE = toView(rx + w, ry);
+          const bSE = toView(rx + w, ry + h);
+          const bSW = toView(rx, ry + h);
+          const sortY = Math.max(bNW[1], bNE[1], bSE[1], bSW[1]);
+          allBldgs.push({ bNW, bNE, bSE, bSW, bh, sortY });
+        });
+      });
+      allBldgs.sort((a, b) => a.sortY - b.sortY);
+      const ptsStr = arr => arr.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      allBldgs.forEach(({ bNW, bNE, bSE, bSW, bh }) => {
+        if (!is3D) {
+          urbanGroup.appendChild(svgEl('polygon', {
+            points: ptsStr([bNW, bNE, bSE, bSW]),
+            fill: 'var(--map-block)',
+            stroke: 'var(--map-block-stroke)',
+            'stroke-width': 0.5,
+          }));
+          return;
+        }
+        const tNW = [bNW[0], bNW[1] - bh];
+        const tNE = [bNE[0], bNE[1] - bh];
+        const tSE = [bSE[0], bSE[1] - bh];
+        const tSW = [bSW[0], bSW[1] - bh];
+        // 바닥 접지 그림자
+        const sh = [[bNW[0] + 2, bNW[1] + 2], [bNE[0] + 2, bNE[1] + 2], [bSE[0] + 2, bSE[1] + 2], [bSW[0] + 2, bSW[1] + 2]];
+        urbanGroup.appendChild(svgEl('polygon', { points: ptsStr(sh), fill: 'rgba(0,0,0,0.12)' }));
+        // 좌측(서) 벽면
+        urbanGroup.appendChild(svgEl('polygon', {
+          points: ptsStr([bNW, bSW, tSW, tNW]),
+          fill: 'var(--map-bldg-side)',
+          stroke: 'var(--map-bldg-stroke)',
+          'stroke-width': 0.35,
+          'stroke-linejoin': 'round',
+        }));
+        // 정면(남) 벽면
+        urbanGroup.appendChild(svgEl('polygon', {
+          points: ptsStr([bSW, bSE, tSE, tSW]),
+          fill: 'var(--map-bldg-front)',
+          stroke: 'var(--map-bldg-stroke)',
+          'stroke-width': 0.35,
+          'stroke-linejoin': 'round',
+        }));
+        // 지붕(상단)
+        urbanGroup.appendChild(svgEl('polygon', {
+          points: ptsStr([tNW, tNE, tSE, tSW]),
+          fill: 'var(--map-bldg-roof)',
+          stroke: 'var(--map-bldg-stroke)',
+          'stroke-width': 0.4,
+          'stroke-linejoin': 'round',
+        }));
+      });
+      svg.appendChild(urbanGroup);
+      // 동네/상권 라벨을 건물 위로 이동해 글씨가 건물에 가리지 않게 함
+      const l3 = svg.querySelector('.lod-3');
+      const l4 = svg.querySelector('.lod-4');
+      const l5 = svg.querySelector('.lod-5');
+      if (l3) svg.appendChild(l3);
+      if (l4) svg.appendChild(l4);
+      if (l5) svg.appendChild(l5);
+
+      // 가본 곳 연결선 (선택 권역 기준)
+      const shown = activeFocus === '전체' ? PLACES : PLACES.filter(p => p.area === activeFocus);
+      if (shown.length >= 2) {
+        svg.appendChild(svgEl('path', {
+          d: pathFromCoords(shown.map(p => [p.lat, p.lng])),
+          fill: 'none',
+          stroke: 'var(--accent)',
+          'stroke-opacity': 0.75,
+          'stroke-width': 1.8,
+          'stroke-dasharray': '5 4',
+        }));
+      }
+
+      // 가게 핀 (물방울 마커 + 3D 수직 스템선)
+      pinNodes = [];
+      const ordered = [...shown].sort((a, b) => (a.id === activePlaceId ? 1 : b.id === activePlaceId ? -1 : 0));
+      ordered.forEach(p => {
+        const [px, py] = project(p.lat, p.lng);
+        const on = p.id === activePlaceId;
+        const g = svgEl('g', { class: 'pin-g', 'data-x': px, 'data-y': py, style: 'cursor:pointer;' });
+        const stem = svgEl('g', { class: 'pin-stem' });
+        stem.appendChild(svgEl('line', { x1: 0, y1: 0, x2: 0, y2: -46, stroke: on ? 'var(--accent)' : '#dc2626', 'stroke-width': 1.4, 'stroke-opacity': 0.85 }));
+        stem.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 2.3, fill: on ? 'var(--accent)' : '#dc2626' }));
+
+        const head = svgEl('g', { class: 'pin-head', transform: is3D ? 'translate(0, -46)' : 'translate(0, 0)' });
+        const s = on ? 1.18 : 1;
+        // 물방울 핀 실루엣 + 중앙 흰 점 (레퍼런스 스타일)
+        head.appendChild(svgEl('path', {
+          d: `M 0,0 C ${-7 * s},${-8 * s} ${-10 * s},${-14 * s} ${-10 * s},${-19 * s} A ${10 * s},${10 * s} 0 1,1 ${10 * s},${-19 * s} C ${10 * s},${-14 * s} ${7 * s},${-8 * s} 0,0 Z`,
+          fill: on ? 'var(--accent)' : '#c83226',
+          stroke: '#ffffff',
+          'stroke-width': 1.3,
+        }));
+        head.appendChild(svgEl('circle', { cx: 0, cy: -19 * s, r: 3.4 * s, fill: '#ffffff' }));
+
+        const nt = svgEl('text', {
+          x: 0,
+          y: 12,
+          'text-anchor': 'middle',
+          'font-size': on ? 10.5 : 9.5,
+          'font-weight': on ? 700 : 600,
+          fill: on ? 'var(--brand)' : 'var(--map-label-strong)',
+        });
+        nt.textContent = on ? `${p.name} · ${p.visits}회` : p.name;
+        head.append(nt);
+        g.append(stem, head);
+        g.addEventListener('click', () => {
+          if (dragMoved) return;
+          activePlaceId = p.id;
+          panelOpen = true;
+          renderAll();
+          const [tx, ty] = project(p.lat, p.lng);
+          animateTo(Math.max(targetZoom, 2.2), { x: MAP_W / 2 - tx, y: MAP_H / 2 - ty });
+        });
+        svg.appendChild(g);
+        pinNodes.push(g);
+      });
+
+      updateViewBox();
+    }
+
+    function renderChipsAndCards() {
+      document.getElementById('focusChips').innerHTML = FOCUS_ZONES.map(z =>
+        `<button type="button" class="chip ${z.key === activeFocus ? 'on' : ''}" data-focus="${z.key}">${z.label}</button>`
+      ).join('');
+      const shown = activeFocus === '전체' ? PLACES : PLACES.filter(p => p.area === activeFocus);
+      document.getElementById('badgeTitle').textContent = activeFocus === '전체' ? '수원 전체' : `수원 ${activeFocus}`;
+      document.getElementById('badgeCount').textContent = `${shown.length}곳`;
+
+      document.getElementById('cardList').innerHTML = shown.map(p => `
+        <article class="place-card ${p.id === activePlaceId ? 'active' : ''}" data-id="${p.id}">
+          <div class="card-top">
+            <div class="thumb">${p.cat}</div>
+            <div>
+              <h2 class="card-name">${p.name}</h2>
+              <div class="card-meta">↻ ${p.note}</div>
+              <div class="card-area">수원 ${p.area} · ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}</div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      const aside = document.getElementById('overlayAside');
+      const btn = document.getElementById('toggleListBtn');
+      aside.classList.toggle('hidden', !panelOpen);
+      btn.classList.toggle('icon-only', panelOpen);
+      btn.textContent = panelOpen ? '›' : `‹ 가본 곳 ${shown.length}곳`;
+    }
+
+    function renderAll() {
+      renderChipsAndCards();
+      renderMap();
+    }
+
+    document.getElementById('focusChips').addEventListener('click', e => {
+      const b = e.target.closest('button[data-focus]');
+      if (!b) return;
+      const z = FOCUS_ZONES.find(x => x.key === b.dataset.focus);
+      activeFocus = z.key;
+      const [tx, ty] = project(z.lat, z.lng);
+      const targetPan = z.zoom === 1 ? { x: 0, y: 0 } : { x: MAP_W / 2 - tx, y: MAP_H / 2 - ty };
+      renderChipsAndCards();
+      renderMap();
+      animateTo(z.zoom, targetPan);
+    });
+
+    document.getElementById('cardList').addEventListener('click', e => {
+      const card = e.target.closest('.place-card');
+      if (!card) return;
+      activePlaceId = card.dataset.id;
+      const p = PLACES.find(x => x.id === activePlaceId);
+      renderChipsAndCards();
+      renderMap();
+      if (p) {
+        const [tx, ty] = project(p.lat, p.lng);
+        animateTo(Math.max(zoom, 2.2), { x: MAP_W / 2 - tx, y: MAP_H / 2 - ty });
+      }
+    });
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      const nextZ = clamp(zoom * 1.35, MIN_ZOOM, MAX_ZOOM);
+      const p = PLACES.find(x => x.id === activePlaceId);
+      const targetPan = p ? (() => { const [tx, ty] = project(p.lat, p.lng); return { x: MAP_W / 2 - tx, y: MAP_H / 2 - ty }; })() : pan;
+      animateTo(nextZ, targetPan, 220);
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      const nextZ = clamp(zoom / 1.35, MIN_ZOOM, MAX_ZOOM);
+      animateTo(nextZ, nextZ <= 1.02 ? { x: 0, y: 0 } : pan, 220);
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      activeFocus = '전체';
+      renderChipsAndCards();
+      renderMap();
+      animateTo(1, { x: 0, y: 0 }, 300);
+    });
+    document.getElementById('viewModeBtn').addEventListener('click', e => {
+      const st = document.getElementById('stage');
+      is3D = !is3D;
+      st.classList.toggle('mode-3d', is3D);
+      e.target.textContent = is3D ? '3D' : '2D';
+      const activeZ = FOCUS_ZONES.find(x => x.key === activeFocus);
+      if (activeZ && activeZ.zoom > 1) {
+        const [tx, ty] = project(activeZ.lat, activeZ.lng);
+        targetPan = clampPan(targetZoom, { x: MAP_W / 2 - tx, y: MAP_H / 2 - ty });
+        pan = { ...targetPan };
+      }
+      renderMap();
+    });
+    document.getElementById('expandBtn').addEventListener('click', () => {
+      const st = document.getElementById('stage');
+      const exp = st.classList.toggle('expanded');
+      document.getElementById('expandBtn').textContent = exp ? '✕' : '⛶';
+      setTimeout(updateViewBox, 50);
+    });
+    document.getElementById('toggleListBtn').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      renderChipsAndCards();
+    });
+    document.getElementById('themeBtn').addEventListener('click', e => {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      if (isLight) {
+        document.documentElement.removeAttribute('data-theme');
+        e.target.textContent = '라이트';
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+        e.target.textContent = '다크';
+      }
+    });
+
+    // 실제 지도 인터랙션: 휠 줌(커서 기준) + 더블클릭 줌 + 드래그 패닝 + 2손가락 핀치 줌
+    const svgElNode = document.getElementById('svgMap');
+    let drag = null;
+    let dragMoved = false;
+    const pointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+
+    svgElNode.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = Math.exp(-clamp(e.deltaY, -120, 120) * 0.0022);
+      const res = computeZoomAtPoint(targetZoom * factor, e.clientX, e.clientY, targetZoom, targetPan);
+      targetZoom = res.z;
+      targetPan = res.p;
+      startSmoothLoop();
+    }, { passive: false });
+
+    svgElNode.addEventListener('dblclick', e => {
+      if (e.target.closest('.pin-g')) return;
+      const pt = screenToSvgAt(e.clientX, e.clientY, zoom, pan);
+      animateTo(clamp(targetZoom * 1.6, MIN_ZOOM, MAX_ZOOM), { x: MAP_W / 2 - pt.x, y: MAP_H / 2 - pt.y });
+    });
+
+    svgElNode.addEventListener('pointerdown', e => {
+      if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+      targetZoom = zoom;
+      targetPan = { ...pan };
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        pinchStartZoom = zoom;
+        drag = null;
+        return;
+      }
+      dragMoved = false;
+      drag = { sx: e.clientX, sy: e.clientY, bx: pan.x, by: pan.y };
+      svgElNode.classList.add('grabbing');
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (pinchStartDist > 0) {
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          zoomAtPointImmediate(pinchStartZoom * (dist / pinchStartDist), midX, midY);
+        }
+        return;
+      }
+      if (!drag) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+      const scale = (MAP_W / zoom) / (svgElNode.clientWidth || MAP_W);
+      pan = clampPan(zoom, { x: drag.bx + dx * scale, y: drag.by + dy * scale });
+      targetPan = { ...pan };
+      updateViewBox();
+    });
+
+    function endPointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchStartDist = 0;
+      drag = null;
+      svgElNode.classList.remove('grabbing');
+      setTimeout(() => { dragMoved = false; }, 30);
+    }
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+
+    renderAll();
+  </script>
+</body>
+</html>

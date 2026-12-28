@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // 배포: "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// REQ-03, REQ-05, REQ-06. 공개 범위 기본값 friends(D-01)
+model User {
+  id              String    @id @default(cuid())
+  handle          String    @unique              // /m/[handle] (REQ-05). 무작위 생성, 이름에서 만들지 않음
+  name            String
+  visibility      String    @default("friends")  // private | friends | link (REQ-06 AC-2·AC-3)
+  phoneHash       String?   @unique              // 연락처 매칭(REQ-03 AC-3). 원문 번호는 저장하지 않음
+  isSeeder        Boolean   @default(false)      // 초기 기록자 후보(REQ-04 AC-7)
+  seederConsentAt DateTime?                      // 명시적 공개 동의 시각(D-13). null이면 노출하지 않음
+  signupRef       String?                        // share | invite | organic
+  onboardedAt     DateTime?                      // signup_completed 1회 기록 기준(TD-10)
+  createdAt       DateTime  @default(now())
+
+  accounts         Account[]
+  visits           Visit[]
+  placeStats       PlaceStat[]
+  receipts         Receipt[]
+  saves            Save[]
+  collections      Collection[]
+  reports          Report[]
+  invite           Invite?
+  shareLinks       ShareLink[]
+  contactMatchLogs ContactMatchLog[]
+  sentRequests     FriendRequest[] @relation("RequestFrom")
+  receivedRequests FriendRequest[] @relation("RequestTo")
+  friendshipsLow   Friendship[]    @relation("FriendLow")
+  friendshipsHigh  Friendship[]    @relation("FriendHigh")
+}
+
+/// Auth.js OAuth 계정(소셜 로그인 도입 시 사용). dev 로그인은 쓰지 않음
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+/// REQ-01, REQ-04, REQ-08, EX-11. 좌표는 장소의 공개 좌표이며 사용자 위치가 아님
+model Place {
+  id              String   @id @default(cuid())
+  name            String
+  area            String                         // seongsu | yeonnam | euljiro | suwon | suwon_ingye | outside
+  category        String                         // 한식, 카페 등 표시용
+  lat             Float
+  lng             Float
+  address         String?
+  provider        String   @default("seed")      // seed | kakao
+  providerPlaceId String?
+  pickable        Boolean  @default(false)       // '가본 곳 고르기' 목록 노출(REQ-08 AC-1)
+  createdAt       DateTime @default(now())
+
+  visits          Visit[]
+  placeStats      PlaceStat[]
+  saves           Save[]
+  reports         Report[]
+  collectionItems CollectionItem[]
+
+  @@unique([provider, providerPlaceId])
+  @@index([area])
+}
+
+/// 체크인 1건. REQ-01, REQ-02, REQ-10(held), REQ-12(memo). 좌표 열 없음(REQ-06 AC-5)
+model Visit {
+  id              String   @id @default(cuid())
+  userId          String
+  placeId         String
+  method          String                         // receipt | location | search
+  status          String                         // counted | held | unverified(D-15-a, method=search)
+  heldReason      String?                        // same_user_within_4h | device_multi_account
+  occurredAt      DateTime                       // 방문 시각 = 서버 수신 시각(D-15-b)
+  clientCapturedAt DateTime?                     // 클라이언트가 보낸 시각. 참고값만(D-15-b)
+  evidenceAt      DateTime?                      // 증거 시각(Q-14 a): location = proof 서명 시각, receipt = 영수증 업로드 시각. 4시간 판정에 함께 쓴다
+  createdAt       DateTime @default(now())       // 서버 반영 시각
+  deviceId        String                         // dg_device 쿠키(TD-08)
+  clientCheckinId String                         // 멱등 키(TD-07)
+  wasOffline      Boolean  @default(false)
+  tapCount        Int?                           // 계측용, 집계에 쓰지 않음
+  receiptId       String?  @unique
+  memo            String?                        // 40자 이하(D-12)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place           Place    @relation(fields: [placeId], references: [id])
+  receipt         Receipt? @relation(fields: [receiptId], references: [id])
+
+  @@unique([userId, clientCheckinId])
+  @@index([userId, placeId, occurredAt])
+  @@index([placeId, deviceId, occurredAt])
+  @@index([userId, placeId, evidenceAt])
+}
+
+/// 사용자×장소 집계. REQ-02(visitCount·lastVisitedAt), REQ-08(pickedAt, 방문 0회)
+model PlaceStat {
+  id            String    @id @default(cuid())
+  userId        String
+  placeId       String
+  visitCount    Int       @default(0)            // counted Visit 수. held 제외
+  lastVisitedAt DateTime?                        // counted Visit의 최대 occurredAt
+  pickedAt      DateTime?                        // '가본 곳 고르기'로 담은 시각
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place         Place     @relation(fields: [placeId], references: [id])
+
+  @@unique([userId, placeId])
+  @@index([placeId, visitCount])
+}
+
+/// 영수증. REQ-01, REQ-06 AC-5(30일 삭제), EX-05
+model Receipt {
+  id                String    @id @default(cuid())
+  userId            String
+  filePath          String?                      // 삭제 후 null
+  status            String                       // recognized | unreadable
+  recognizedPlaceId String?
+  capturedAt        DateTime                     // 클라이언트 촬영 시각(참고값, [now−7일, now] 보정, D-15-b)
+  expiresAt         DateTime                     // 서버 업로드 시각 + 30일(D-15-b)
+  deletedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visit             Visit?
+
+  @@index([expiresAt, deletedAt])
+}
+
+/// 저장. REQ-07. 해제는 removedAt(재저장 시 savedAt 갱신, removedAt null)
+model Save {
+  id        String    @id @default(cuid())
+  userId    String
+  placeId   String
+  source    String                               // friend_list | place_detail
+  savedAt   DateTime  @default(now())
+  removedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place     Place     @relation(fields: [placeId], references: [id])
+
+  @@unique([userId, placeId])
+}
+
+/// 맞팔 1건 = 1행(TD-14). REQ-03
+model Friendship {
+  id         String   @id @default(cuid())
+  userLowId  String                              // 두 id 중 사전순 앞
+  userHighId String
+  channel    String                              // invite_link | contacts | request
+  createdAt  DateTime @default(now())
+  userLow    User     @relation("FriendLow", fields: [userLowId], references: [id], onDelete: Cascade)
+  userHigh   User     @relation("FriendHigh", fields: [userHighId], references: [id], onDelete: Cascade)
+
+  @@unique([userLowId, userHighId])
+}
+
+/// 맞팔 요청. REQ-03 AC-2·AC-7. 초대 링크 경로는 요청을 만들지 않음(C-01)
+model FriendRequest {
+  id          String    @id @default(cuid())
+  fromUserId  String
+  toUserId    String
+  channel     String                             // contacts | request(공유 링크 경유, D-09)
+  status      String    @default("pending")      // pending | accepted
+  createdAt   DateTime  @default(now())
+  respondedAt DateTime?
+  fromUser    User      @relation("RequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser      User      @relation("RequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId])
+}
+
+/// 초대 링크. 사용자당 1개 고정 코드. REQ-03 AC-1
+model Invite {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  inviterId String   @unique
+  createdAt DateTime @default(now())
+  inviter   User     @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+}
+
+/// 공유 링크 생성 기록. code가 utm_campaign 값. REQ-05 AC-2
+model ShareLink {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// 컬렉션. REQ-09. 공개 범위 열 없음(REQ-09 AC-3, 나만 봄)
+model Collection {
+  id        String           @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CollectionItem[]
+}
+
+model CollectionItem {
+  collectionId String
+  placeId      String
+  addedAt      DateTime   @default(now())
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  place        Place      @relation(fields: [placeId], references: [id])
+
+  @@id([collectionId, placeId])
+}
+
+/// 폐업·정보 불일치 신고. 같은 사람 반복 신고 = 1건(D-14). REQ-10 AC-5
+model Report {
+  id        String   @id @default(cuid())
+  userId    String
+  placeId   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place     Place    @relation(fields: [placeId], references: [id])
+
+  @@unique([userId, placeId])
+}
+
+/// 계측 이벤트(PRD 3절 이벤트 사전 12종). props는 사전 속성 이름 그대로의 JSON 문자열
+model Event {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String?
+  anonId    String?
+  sessionId String?
+  props     String
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+}
+
+/// 연락처 매칭 요청 기록(O-M2-1 열거 방지 제한). 해시는 저장하지 않고 개수만 남긴다(REQ-03 AC-3)
+model ContactMatchLog {
+  id        String   @id @default(cuid())
+  userId    String
+  hashCount Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

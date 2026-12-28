@@ -1,0 +1,203 @@
+// Go2Again 전용 손그림 스케치 스타일 인라인 SVG 아이콘 모음.
+// 모두 장식용(aria-hidden)으로 쓰며 currentColor를 따른다.
+import type { SVGProps } from 'react';
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+
+function baseProps(size: number, className = '', rest: SVGProps<SVGSVGElement>) {
+  return {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true as const,
+    className: `shrink-0 ${className}`.trim(),
+    ...rest,
+  };
+}
+
+/** 홈: 지붕과 문이 살짝 비뚤게 그려진 작은 가게/집 스케치 */
+export function SketchHome({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M3.2 10.8 11.7 3.6c.3-.25.7-.24 1 .02l8.1 7.1" />
+      <path d="M5.4 9.5v9.8c0 .5.4.9.9.9h11.3c.5 0 .9-.4.9-.9V9.6" />
+      <path d="M9.8 20.1v-5.6c0-.4.3-.7.7-.7h2.9c.4 0 .7.3.7.7v5.6" />
+    </svg>
+  );
+}
+
+/** 기록: 책갈피가 꽂힌 단골 수첩 스케치 */
+export function SketchLog({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M6.2 3.8h11.2c.8 0 1.4.6 1.4 1.4v14.2c0 .7-.6 1.3-1.3 1.3H6.4c-.9 0-1.6-.7-1.6-1.6V5.2c0-.8.6-1.4 1.4-1.4Z" />
+      <path d="M8.5 4v16.5" />
+      <path d="M11.4 8.7h4.8" />
+      <path d="M11.4 12.4h4.2" />
+      <path d="M11.4 16h2.6" />
+    </svg>
+  );
+}
+
+/** 친구: 나란히 선 두 사람 스케치 */
+export function SketchFriends({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M9.2 11.2a3.1 3.1 0 1 0-.1-6.2 3.1 3.1 0 0 0 .1 6.2Z" />
+      <path d="M3.6 19.6c.4-3.1 2.7-5 5.6-5s5.1 1.9 5.5 5" />
+      <path d="M16.1 11.4a2.4 2.4 0 1 0 0-4.8" />
+      <path d="M16.4 14.9c2.2.3 3.8 1.8 4.2 4.5" />
+    </svg>
+  );
+}
+
+/** MY: 스탬프 배지 프로필 스케치 */
+export function SketchUser({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M12 11.6a3.5 3.5 0 1 0-.1-7 3.5 3.5 0 0 0 .1 7Z" />
+      <path d="M5.2 19.8c.7-3.4 3.4-5.2 6.8-5.2s6.1 1.8 6.8 5.2" />
+    </svg>
+  );
+}
+
+/** 체크인 카메라 스케치 */
+export function SketchCamera({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M4.2 8.2h2.7l1.4-2.3h7.4l1.4 2.3h2.7c.9 0 1.6.7 1.6 1.6v8.1c0 .9-.7 1.6-1.6 1.6H4.2c-.9 0-1.6-.7-1.6-1.6V9.8c0-.9.7-1.6 1.6-1.6Z" />
+      <path d="M12 16.6a3.3 3.3 0 1 0-.1-6.6 3.3 3.3 0 0 0 .1 6.6Z" />
+      <path d="M17.8 11.2h.2" />
+    </svg>
+  );
+}
+
+/** 장소 핀 스케치 */
+export function SketchPin({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M12 20.6s6-5.3 6-10.3a6 6 0 1 0-12 0c0 5 6 10.3 6 10.3Z" />
+      <path d="M12 12.2a2.1 2.1 0 1 0 0-4.2 2.1 2.1 0 0 0 0 4.2Z" />
+    </svg>
+  );
+}
+
+/** 다시 감(재방문 루프) 스케치 */
+export function SketchRepeat({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M17.2 4.6 20 7.3l-2.8 2.8" />
+      <path d="M4.3 11.5V9.6c0-1.3 1-2.3 2.3-2.3h13" />
+      <path d="M6.8 19.4 4 16.7l2.8-2.8" />
+      <path d="M19.7 12.5v1.9c0 1.3-1 2.3-2.3 2.3h-13" />
+    </svg>
+  );
+}
+
+/** 링크/지도 공유 스케치 */
+export function SketchShare({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M14.2 4.4h5.4v5.4" />
+      <path d="M19.4 4.6 10.8 13.2" />
+      <path d="M17.8 13.6v4.6c0 .8-.7 1.5-1.5 1.5H5.8c-.8 0-1.5-.7-1.5-1.5V7.7c0-.8.7-1.5 1.5-1.5h4.6" />
+    </svg>
+  );
+}
+
+/** 영수증 스케치 (톱니 밑단) */
+export function SketchReceipt({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M6.2 3.8h11.6v16.4l-2-1.4-1.9 1.4-1.9-1.4-1.9 1.4-1.9-1.4-2 1.4V3.8Z" />
+      <path d="M9.2 8.4h5.6" />
+      <path d="M9.2 11.8h5.6" />
+      <path d="M9.2 15.1h3.4" />
+    </svg>
+  );
+}
+
+/** 뒤로 화살표 스케치 */
+export function SketchArrowLeft({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M14.8 5.4 8.2 12l6.6 6.6" />
+    </svg>
+  );
+}
+
+/** 앞으로 화살표 스케치 */
+export function SketchArrowRight({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M5.2 12h13.4" />
+      <path d="M13.2 6.6 18.8 12l-5.6 5.4" />
+    </svg>
+  );
+}
+
+/** 공개 범위 방패/자물쇠 스케치 */
+export function SketchShield({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M12 3.6 5.2 6.4v5.4c0 4.4 2.9 7.8 6.8 8.9 3.9-1.1 6.8-4.5 6.8-8.9V6.4L12 3.6Z" />
+      <path d="M9.6 12.1 11.3 13.8l3.5-3.6" />
+    </svg>
+  );
+}
+
+/** 로그아웃 문 스케치 */
+export function SketchLogout({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M13.4 4.4H6.6c-.9 0-1.6.7-1.6 1.6v12c0 .9.7 1.6 1.6 1.6h6.8" />
+      <path d="M10.4 12h9" />
+      <path d="M16.2 8.6 19.6 12l-3.4 3.4" />
+    </svg>
+  );
+}
+
+/** 정보 신고 깃발 스케치 */
+export function SketchFlag({ size = 15, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M5.8 20.2V4.4" />
+      <path d="M5.8 4.8h10.8l-2.1 3.7 2.1 3.7H5.8" />
+    </svg>
+  );
+}
+
+/** 네이버 지도 스케치 아이콘 (손그림 N 배지) */
+export function SketchMapNaver({ size = 14, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M4.6 5.2c0-.7.6-1.2 1.3-1.2h12.2c.7 0 1.3.5 1.3 1.2v13.6c0 .7-.6 1.2-1.3 1.2H5.9c-.7 0-1.3-.5-1.3-1.2V5.2Z" />
+      <path d="M8.7 16V8l6.6 8V8" />
+    </svg>
+  );
+}
+
+/** 카카오맵 스케치 아이콘 (손그림 말풍선 핀 + 점) */
+export function SketchMapKakao({ size = 14, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M12 4.2c-4.4 0-7.8 2.8-7.8 6.4 0 2.3 1.4 4.3 3.6 5.4l-.8 3.6 3.7-2.4c.4.1.9.1 1.3.1 4.4 0 7.8-2.9 7.8-6.7S16.4 4.2 12 4.2Z" />
+      <path d="M9.6 8.6v4M13.6 8.6l-2.7 2 2.9 2.1" />
+    </svg>
+  );
+}
+
+/** 구글 지도 스케치 아이콘 (손그림 지도 핀 + G) */
+export function SketchMapGoogle({ size = 14, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M12 20.4s5.6-5 5.6-9.6a5.6 5.6 0 1 0-11.2 0c0 4.6 5.6 9.6 5.6 9.6Z" />
+      <path d="M14.2 10.6h-2.2M14.2 10.6a2.4 2.4 0 1 1-.7-1.9" />
+    </svg>
+  );
+}

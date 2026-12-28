@@ -1,0 +1,42 @@
+{
+  "_note": "daysAgo 배열 원소 하나가 체크인 1건(counted). 모든 방문은 서로 하루 이상 떨어져 있어 4시간 보류 규칙에 걸리지 않는다. 성수 지역 목록 기대 순서(me 기준): sn_01(7) > sn_03(4) > sn_04(3, 더 최근) > sn_02(3) > sn_07(2, 최근) > sn_08(2) > sn_05(2). 유나(private)·도윤(친구 아님)·1회 방문은 빠진다.",
+  "visits": [
+    { "userId": "usr_minsu", "placeId": "pl_sn_01", "daysAgo": [60, 45, 30, 17] },
+    { "userId": "usr_minsu", "placeId": "pl_sn_02", "daysAgo": [40, 25, 12] },
+    { "userId": "usr_minsu", "placeId": "pl_sn_03", "daysAgo": [50, 22] },
+    { "userId": "usr_minsu", "placeId": "pl_sn_05", "daysAgo": [70, 38] },
+    { "userId": "usr_minsu", "placeId": "pl_sn_06", "daysAgo": [9] },
+    { "userId": "usr_minsu", "placeId": "pl_sn_07", "daysAgo": [33, 4] },
+    { "userId": "usr_minsu", "placeId": "pl_yn_01", "daysAgo": [28, 14] },
+    { "userId": "usr_minsu", "placeId": "pl_sw_01", "daysAgo": [42, 21, 7] },
+    { "userId": "usr_minsu", "placeId": "pl_sw_02", "daysAgo": [36, 15] },
+
+    { "userId": "usr_jieun", "placeId": "pl_sn_01", "daysAgo": [55, 41, 25] },
+    { "userId": "usr_jieun", "placeId": "pl_sn_03", "daysAgo": [47, 19] },
+    { "userId": "usr_jieun", "placeId": "pl_sn_04", "daysAgo": [35, 20, 6] },
+    { "userId": "usr_jieun", "placeId": "pl_sn_08", "daysAgo": [26, 8] },
+    { "userId": "usr_jieun", "placeId": "pl_yn_02", "daysAgo": [31, 11] },
+    { "userId": "usr_jieun", "placeId": "pl_yn_03", "daysAgo": [5] },
+    { "userId": "usr_jieun", "placeId": "pl_sw_01", "daysAgo": [38, 16] },
+    { "userId": "usr_jieun", "placeId": "pl_sw_03", "daysAgo": [29, 10] },
+    { "userId": "usr_jieun", "placeId": "pl_sw_05", "daysAgo": [33, 12] },
+    { "userId": "usr_jieun", "placeId": "pl_ig_01", "daysAgo": [27, 9] },
+    { "userId": "usr_jieun", "placeId": "pl_out_01", "daysAgo": [44, 15] },
+
+    { "userId": "usr_yuna", "placeId": "pl_sn_09", "daysAgo": [36, 21, 7] },
+    { "userId": "usr_doyun", "placeId": "pl_sn_10", "daysAgo": [29, 13] },
+    { "userId": "usr_doyun", "placeId": "pl_out_02", "daysAgo": [42, 18] },
+    { "userId": "usr_hana", "placeId": "pl_yn_07", "daysAgo": [24, 10] },
+
+    { "userId": "usr_seoyeon", "placeId": "pl_sn_03", "daysAgo": [90, 70, 50, 30, 10] },
+    { "userId": "usr_seoyeon", "placeId": "pl_ej_01", "daysAgo": [60, 40, 16] },
+    { "userId": "usr_seoyeon", "placeId": "pl_ej_02", "daysAgo": [52, 23] },
+    { "userId": "usr_dohyun", "placeId": "pl_yn_04", "daysAgo": [39, 12] },
+    { "userId": "usr_dohyun", "placeId": "pl_yn_05", "daysAgo": [48, 27, 9] },
+    { "userId": "usr_junho", "placeId": "pl_ej_03", "daysAgo": [80, 60, 40, 20] },
+
+    { "userId": "usr_me", "placeId": "pl_yn_06", "daysAgo": [34, 16] },
+    { "userId": "usr_me", "placeId": "pl_sn_06", "daysAgo": [3] },
+    { "userId": "usr_me", "placeId": "pl_out_03", "daysAgo": [27] }
+  ]
+}

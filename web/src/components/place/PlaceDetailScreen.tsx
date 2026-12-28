@@ -1,0 +1,288 @@
+'use client';
+// S-04 장소 상세 — REQ-04 AC-8, REQ-06 AC-3·AC-6, REQ-07(AC-1·3·4), REQ-10 AC-5(EX-07)
+// 친구 행은 서버가 걸러 준 그대로(인증 방문 2회 이상 맞팔 친구, '나만 보기' 친구는 흔적 없이 제외).
+// 빈자리를 다른 수치로 채우지 않는다. 공통 CTA는 장소를 미리 채우지 않는다(AppShell, entry_point=place_detail).
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useCheckin } from '@/components/checkin/CheckinProvider';
+import { useToast } from '@/components/feedback/ToastProvider';
+import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
+import { Skeleton } from '@/components/states/Skeleton';
+import { Avatar } from '@/components/ui/Avatar';
+import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
+import { SketchFlag, SketchFriends, SketchPin } from '@/components/ui/SketchIcons';
+import { AREA_LABELS } from '@/domain/constants';
+import { formatFriendVisitLine, formatVisitLine } from '@/domain/format';
+import { apiFetch } from '@/lib/fetch-api';
+import { useApiQuery } from '@/lib/use-api-query';
+import type { MemoResult, PlaceDetail, PlaceDetailResult, ReportResult } from '@/types/api';
+import * as T from '@/components/home/copy';
+import { ExternalMapButtons } from './ExternalMapButtons';
+import { SaveButton } from './SaveButton';
+
+function subtitle(p: PlaceDetail): string {
+  return p.area === 'outside' ? p.category : `${AREA_LABELS[p.area]} · ${p.category}`;
+}
+
+export function PlaceDetailScreen({ placeId }: { placeId: string }) {
+  const router = useRouter();
+  const { showToast } = useToast();
+  const { recordedVersion } = useCheckin();
+  const q = useApiQuery<PlaceDetailResult>(`/api/places/${encodeURIComponent(placeId)}`);
+  const { retry } = q;
+  const [memoDraft, setMemoDraft] = useState('');
+  const [savingMemo, setSavingMemo] = useState(false);
+
+  const serverMemo = q.status === 'success' ? (q.data.myLatestVisit?.memo ?? '') : '';
+  useEffect(() => {
+    setMemoDraft(serverMemo);
+  }, [serverMemo]);
+
+  async function saveMemo() {
+    if (q.status !== 'success' || !q.data.myLatestVisit || savingMemo) return;
+    setSavingMemo(true);
+    const trimmed = memoDraft.trim();
+    const r = await apiFetch<MemoResult>(
+      `/api/visits/${encodeURIComponent(q.data.myLatestVisit.visitId)}/memo`,
+      { method: 'PATCH', body: { memo: trimmed } },
+    );
+    setSavingMemo(false);
+    if (!r.ok) {
+      showToast(queryErrorMessage(r.kind));
+      return;
+    }
+    q.setData((d) => ({
+      ...d,
+      myLatestVisit: d.myLatestVisit ? { ...d.myLatestVisit, memo: r.data.memo } : null,
+    }));
+    showToast(r.data.memo ? '한줄 메모를 저장했어요' : '한줄 메모를 지웠어요');
+  }
+
+  async function copyAddress(addr: string) {
+    try {
+      await navigator.clipboard.writeText(addr);
+      showToast('도로명 주소를 복사했어요');
+    } catch {
+      showToast('주소를 길게 눌러 복사해 주세요');
+    }
+  }
+
+  // 이 화면에서 체크인하면 '내 기록' 줄을 다시 읽는다
+  const firstVersion = useRef(recordedVersion);
+  useEffect(() => {
+    if (recordedVersion !== firstVersion.current) retry();
+  }, [recordedVersion, retry]);
+
+  async function report() {
+    const r = await apiFetch<ReportResult>(`/api/places/${encodeURIComponent(placeId)}/reports`, {
+      method: 'POST',
+      body: {},
+    });
+    // 같은 사람이 반복 신고해도 같은 토스트(D-14)
+    showToast(r.ok ? T.REPORT_THANKS : queryErrorMessage(r.kind));
+  }
+
+  const header = (title: string | null) => (
+    <header className="flex min-h-14 items-center gap-2 px-2">
+      <button
+        type="button"
+        onClick={() => router.back()}
+        aria-label={T.BACK}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+      >
+        <span aria-hidden="true">&lt;</span>
+      </button>
+      {title ? <h1 className="flex-1 truncate pr-2 text-right text-lg font-bold md:text-left md:text-2xl">{title}</h1> : null}
+    </header>
+  );
+
+  if (q.status === 'loading') {
+    return (
+      <section>
+        {header(null)}
+        <Skeleton />
+      </section>
+    );
+  }
+  if (q.status === 'error') {
+    return (
+      <section>
+        {header(null)}
+        <ErrorState kind={q.kind} onRetry={q.retry} />
+      </section>
+    );
+  }
+
+  const { place, friendRecords, myRecord, myLatestVisit, saved, needsCheck, externalRating } = q.data;
+  const hasPlaceInfo = Boolean(place.address || place.phone);
+  return (
+    <section className="px-[var(--spacing-05)] pt-[var(--spacing-03)]">
+      <div className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
+      {header(place.name)}
+      <div className="flex items-center gap-[var(--spacing-04)] px-[var(--spacing-05)] pb-[var(--spacing-04)]">
+        <span className="place-medallion relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+          <span aria-hidden="true" className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
+          <SketchCategoryIcon category={place.category} size={20} strokeWidth={1.55} className="place-medallion-icon relative" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-ink-muted">{subtitle(place)}</p>
+          {needsCheck ? (
+            <p className="mt-1 inline-block rounded-[var(--radius-nested)] bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">{T.NEEDS_CHECK}</p>
+          ) : null}
+        </div>
+      </div>
+
+      {hasPlaceInfo ? (
+        <div className="flex flex-col gap-[var(--spacing-03)] border-t border-line/60 px-[var(--spacing-05)] py-[var(--spacing-04)]">
+          {place.address ? (
+            <div className="flex items-center justify-between gap-[var(--spacing-03)]">
+              <p className="flex min-w-0 items-start gap-[var(--spacing-02)] text-[13px] font-medium leading-[1.4] text-ink">
+                <SketchPin size={15} className="mt-0.5 shrink-0 text-brand" />
+                <span className="break-keep">{place.address}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => void copyAddress(place.address!)}
+                className="inline-flex min-h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-line bg-surface-2/70 px-3 text-[11px] font-semibold text-ink transition hover:border-brand/50 hover:text-brand active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                주소 복사
+              </button>
+            </div>
+          ) : null}
+          {place.phone ? (
+            <div className="flex items-center justify-between gap-[var(--spacing-03)]">
+              <p className="flex min-w-0 items-center gap-[var(--spacing-02)] text-[13px] font-medium text-ink tabular-nums">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-brand">
+                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" />
+                </svg>
+                <span>{place.phone}</span>
+              </p>
+              <a
+                href={`tel:${place.phone.replace(/[^0-9+]/g, '')}`}
+                className="inline-flex min-h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-line bg-surface-2/70 px-3 text-[11px] font-semibold text-ink transition hover:border-brand/50 hover:text-brand active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                전화하기
+              </a>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="border-t border-warm-border py-2">
+        <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-2">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink-muted">
+            <SketchFriends size={15} className="text-brand" />
+            {T.FRIEND_RECORDS_TITLE}
+          </h2>
+          {friendRecords.length > 0 ? (
+            <div
+              aria-hidden="true"
+              className="soft-card inline-flex shrink-0 items-center rounded-full px-2 py-1"
+            >
+              <span className="flex items-center -space-x-2">
+                {friendRecords.slice(0, 3).map((f) => (
+                  <span
+                    key={f.userId}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-2 text-[11px] font-bold text-ink ring-2 ring-surface"
+                  >
+                    {Array.from(f.name.trim())[0] ?? '·'}
+                  </span>
+                ))}
+              </span>
+              {friendRecords.length > 3 ? (
+                <span className="ml-1.5 pr-0.5 font-mono text-[11px] font-bold tabular-nums text-ink-muted">
+                  +{friendRecords.length - 3}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {friendRecords.length === 0 ? (
+          <p className="px-4 py-2 text-sm text-ink-muted">{T.NO_FRIEND_RECORDS}</p>
+        ) : (
+          <ul>
+            {friendRecords.map((f) => (
+              <li key={f.userId} className="flex min-h-12 items-center gap-3 px-4 py-1">
+                <Avatar name={f.name} />
+                <span className="text-base text-ink">{formatFriendVisitLine(f.name, f.visitCount, f.lastVisitedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {myRecord && myRecord.visitCount > 0 ? (
+          <p className="px-4 pt-2 text-sm text-ink">
+            {T.myRecordLine(formatVisitLine(myRecord.visitCount, myRecord.lastVisitedAt))}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-warm-border px-4 py-4">
+        <div>
+          <SaveButton
+            placeId={place.placeId}
+            placeName={place.name}
+            saved={saved}
+            source="place_detail"
+            onChange={(next) => q.setData((d) => ({ ...d, saved: next }))}
+          />
+        </div>
+        {externalRating ? (
+          <p data-testid="google-rating-ref" className="text-sm text-ink-muted">
+            {T.googleRatingLine(externalRating.rating, externalRating.userRatingCount)}
+          </p>
+        ) : null}
+        <ExternalMapButtons placeId={place.placeId} place={place} />
+        <button
+          type="button"
+          onClick={() => void report()}
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-ink-muted underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <SketchFlag size={14} />
+          {T.REPORT}
+        </button>
+      </div>
+      </div>
+
+      {myLatestVisit ? (
+        <div className="soft-card mt-[var(--spacing-04)] rounded-[var(--radius-panel)] p-[var(--spacing-05)]">
+          <div className="flex items-center justify-between gap-[var(--spacing-02)]">
+            <label htmlFor="place-detail-memo" className="text-sm font-bold text-ink">
+              내 한줄 메모
+            </label>
+            <span className="font-mono text-[11px] font-medium tabular-nums text-ink-muted">
+              {memoDraft.length} / 40
+            </span>
+          </div>
+          <p className="mt-1 text-[12px] font-medium text-ink-muted">
+            나만 보는 기록이에요. 대표 메뉴·좌석 팁 등을 남겨 보세요.
+          </p>
+          <div className="mt-[var(--spacing-03)] flex items-center gap-[var(--spacing-02)]">
+            <input
+              id="place-detail-memo"
+              type="text"
+              maxLength={40}
+              value={memoDraft}
+              onChange={(e) => setMemoDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void saveMemo();
+                }
+              }}
+              placeholder="예: 국물 진함, 24시간이라 해장 최고"
+              className="min-h-10 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2/50 px-3 text-xs font-medium text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+            />
+            <button
+              type="button"
+              disabled={savingMemo || memoDraft.trim() === (myLatestVisit.memo ?? '')}
+              onClick={() => void saveMemo()}
+              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full bg-brand px-4 text-xs font-bold text-brand-ink transition hover:bg-brand-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              {savingMemo ? '저장 중…' : '저장'}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

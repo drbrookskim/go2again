@@ -1,0 +1,30 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build & runtime caches
+.next/
+.next-e2e/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local SQLite databases & uploads
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+storage/
+
+# Playwright artifacts
+test-results/
+playwright-report/

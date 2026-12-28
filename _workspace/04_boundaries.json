@@ -1,0 +1,634 @@
+{
+  "endpoints": [
+    {
+      "path": "/api/areas/[area]/friend-places",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/areas/[area]/friend-places/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/auth/[...nextauth]",
+      "methods": [],
+      "file": "web/src/app/api/auth/[...nextauth]/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/checkins",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/checkins/route.ts",
+      "consumers": [
+        "web/tests/fe/fetch-api.test.ts"
+      ]
+    },
+    {
+      "path": "/api/collections",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "file": "web/src/app/api/collections/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/collections/[collectionId]",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/collections/[collectionId]/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/collections/[collectionId]/items",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/collections/[collectionId]/items/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/collections/[collectionId]/items/[placeId]",
+      "methods": [
+        "DELETE"
+      ],
+      "file": "web/src/app/api/collections/[collectionId]/items/[placeId]/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/contacts/match",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/contacts/match/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/events",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/events/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/friend-requests",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/friend-requests/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/friend-requests/[requestId]/accept",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/friend-requests/[requestId]/accept/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/friends",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/friends/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/friends/[userId]/places",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/friends/[userId]/places/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/invites/[code]",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/invites/[code]/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/invites/[code]/accept",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/invites/[code]/accept/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/invites/me",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/invites/me/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/me",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/me/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/me/records",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/me/records/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/me/visibility",
+      "methods": [
+        "PATCH"
+      ],
+      "file": "web/src/app/api/me/visibility/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/onboarding/complete",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/onboarding/complete/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/picks",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/picks/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/places/[placeId]",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/places/[placeId]/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/places/[placeId]/reports",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/places/[placeId]/reports/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/places/nearby",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/places/nearby/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/places/search",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/places/search/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/receipts",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/receipts/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/saves",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/saves/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/saves/[placeId]",
+      "methods": [
+        "DELETE"
+      ],
+      "file": "web/src/app/api/saves/[placeId]/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/seed-places",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/seed-places/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/seeder-places",
+      "methods": [
+        "GET"
+      ],
+      "file": "web/src/app/api/seeder-places/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/share-links",
+      "methods": [
+        "POST"
+      ],
+      "file": "web/src/app/api/share-links/route.ts",
+      "consumers": []
+    },
+    {
+      "path": "/api/visits/[visitId]/memo",
+      "methods": [
+        "PATCH"
+      ],
+      "file": "web/src/app/api/visits/[visitId]/memo/route.ts",
+      "consumers": []
+    }
+  ],
+  "pages": [
+    "/",
+    "/friends",
+    "/friends/:p",
+    "/invite/:p",
+    "/login",
+    "/m/:p",
+    "/me",
+    "/me/visibility",
+    "/onboarding",
+    "/pick",
+    "/places/:p",
+    "/records",
+    "/records/collections/:p",
+    "/welcome"
+  ],
+  "orphan_endpoints": [
+    "/api/areas/[area]/friend-places",
+    "/api/auth/[...nextauth]",
+    "/api/collections",
+    "/api/collections/[collectionId]",
+    "/api/collections/[collectionId]/items",
+    "/api/collections/[collectionId]/items/[placeId]",
+    "/api/contacts/match",
+    "/api/events",
+    "/api/friend-requests",
+    "/api/friend-requests/[requestId]/accept",
+    "/api/friends",
+    "/api/friends/[userId]/places",
+    "/api/invites/[code]",
+    "/api/invites/[code]/accept",
+    "/api/invites/me",
+    "/api/me",
+    "/api/me/records",
+    "/api/me/visibility",
+    "/api/onboarding/complete",
+    "/api/picks",
+    "/api/places/[placeId]",
+    "/api/places/[placeId]/reports",
+    "/api/places/nearby",
+    "/api/places/search",
+    "/api/receipts",
+    "/api/saves",
+    "/api/saves/[placeId]",
+    "/api/seed-places",
+    "/api/seeder-places",
+    "/api/share-links",
+    "/api/visits/[visitId]/memo"
+  ],
+  "unknown_calls": [
+    {
+      "call": "/api/x",
+      "file": "web/tests/fe/fetch-api.test.ts"
+    },
+    {
+      "call": "/api/x",
+      "file": "web/tests/fe/fetch-api.test.ts"
+    },
+    {
+      "call": "/api/slow",
+      "file": "web/tests/fe/fetch-api.test.ts"
+    }
+  ],
+  "broken_links": [
+    {
+      "href": "/destination",
+      "file": "web/.next-view/server/middleware.js"
+    },
+    {
+      "href": "/new-location",
+      "file": "web/.next-view/server/middleware.js"
+    },
+    {
+      "href": "/destination",
+      "file": "web/.next-view/server/vendor-chunks/next.js"
+    },
+    {
+      "href": "/new-location",
+      "file": "web/.next-view/server/vendor-chunks/next.js"
+    },
+    {
+      "href": "/new-location",
+      "file": "web/.next-e2e/server/chunks/3897.js"
+    },
+    {
+      "href": "/destination",
+      "file": "web/.next-e2e/server/chunks/3897.js"
+    },
+    {
+      "href": "/new-location",
+      "file": "web/.next-e2e/server/pages/_error.js"
+    },
+    {
+      "href": "/new-location",
+      "file": "web/.next-e2e/server/src/middleware.js"
+    },
+    {
+      "href": "/friends/usr_minsu",
+      "file": "web/tests/e2e/invite-friend-area.spec.ts"
+    },
+    {
+      "href": "/friends/usr_minsu",
+      "file": "web/tests/e2e/invite-friend-area.spec.ts"
+    }
+  ],
+  "boundaries": [
+    {
+      "api": "GET /api/areas/[area]/friend-places (web/src/app/api/areas/[area]/friend-places/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": " /api/auth/[...nextauth] (web/src/app/api/auth/[...nextauth]/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/checkins (web/src/app/api/checkins/route.ts)",
+      "consumer": "web/tests/fe/fetch-api.test.ts"
+    },
+    {
+      "api": "GET,POST /api/collections (web/src/app/api/collections/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/collections/[collectionId] (web/src/app/api/collections/[collectionId]/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/collections/[collectionId]/items (web/src/app/api/collections/[collectionId]/items/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "DELETE /api/collections/[collectionId]/items/[placeId] (web/src/app/api/collections/[collectionId]/items/[placeId]/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/contacts/match (web/src/app/api/contacts/match/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/events (web/src/app/api/events/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/friend-requests (web/src/app/api/friend-requests/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/friend-requests/[requestId]/accept (web/src/app/api/friend-requests/[requestId]/accept/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/friends (web/src/app/api/friends/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/friends/[userId]/places (web/src/app/api/friends/[userId]/places/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/invites/[code] (web/src/app/api/invites/[code]/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/invites/[code]/accept (web/src/app/api/invites/[code]/accept/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/invites/me (web/src/app/api/invites/me/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/me (web/src/app/api/me/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/me/records (web/src/app/api/me/records/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "PATCH /api/me/visibility (web/src/app/api/me/visibility/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/onboarding/complete (web/src/app/api/onboarding/complete/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/picks (web/src/app/api/picks/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/places/[placeId] (web/src/app/api/places/[placeId]/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/places/[placeId]/reports (web/src/app/api/places/[placeId]/reports/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/places/nearby (web/src/app/api/places/nearby/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/places/search (web/src/app/api/places/search/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/receipts (web/src/app/api/receipts/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/saves (web/src/app/api/saves/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "DELETE /api/saves/[placeId] (web/src/app/api/saves/[placeId]/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/seed-places (web/src/app/api/seed-places/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "GET /api/seeder-places (web/src/app/api/seeder-places/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "POST /api/share-links (web/src/app/api/share-links/route.ts)",
+      "consumer": "(없음)"
+    },
+    {
+      "api": "PATCH /api/visits/[visitId]/memo (web/src/app/api/visits/[visitId]/memo/route.ts)",
+      "consumer": "(없음)"
+    }
+  ],
+  "groups": [
+    [
+      {
+        "api": "GET /api/areas/[area]/friend-places (web/src/app/api/areas/[area]/friend-places/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": " /api/auth/[...nextauth] (web/src/app/api/auth/[...nextauth]/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/checkins (web/src/app/api/checkins/route.ts)",
+        "consumer": "web/tests/fe/fetch-api.test.ts"
+      },
+      {
+        "api": "GET,POST /api/collections (web/src/app/api/collections/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/collections/[collectionId] (web/src/app/api/collections/[collectionId]/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/collections/[collectionId]/items (web/src/app/api/collections/[collectionId]/items/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "DELETE /api/collections/[collectionId]/items/[placeId] (web/src/app/api/collections/[collectionId]/items/[placeId]/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/contacts/match (web/src/app/api/contacts/match/route.ts)",
+        "consumer": "(없음)"
+      }
+    ],
+    [
+      {
+        "api": "POST /api/events (web/src/app/api/events/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/friend-requests (web/src/app/api/friend-requests/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/friend-requests/[requestId]/accept (web/src/app/api/friend-requests/[requestId]/accept/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/friends (web/src/app/api/friends/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/friends/[userId]/places (web/src/app/api/friends/[userId]/places/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/invites/[code] (web/src/app/api/invites/[code]/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/invites/[code]/accept (web/src/app/api/invites/[code]/accept/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/invites/me (web/src/app/api/invites/me/route.ts)",
+        "consumer": "(없음)"
+      }
+    ],
+    [
+      {
+        "api": "GET /api/me (web/src/app/api/me/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/me/records (web/src/app/api/me/records/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "PATCH /api/me/visibility (web/src/app/api/me/visibility/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/onboarding/complete (web/src/app/api/onboarding/complete/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/picks (web/src/app/api/picks/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/places/[placeId] (web/src/app/api/places/[placeId]/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/places/[placeId]/reports (web/src/app/api/places/[placeId]/reports/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/places/nearby (web/src/app/api/places/nearby/route.ts)",
+        "consumer": "(없음)"
+      }
+    ],
+    [
+      {
+        "api": "GET /api/places/search (web/src/app/api/places/search/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/receipts (web/src/app/api/receipts/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/saves (web/src/app/api/saves/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "DELETE /api/saves/[placeId] (web/src/app/api/saves/[placeId]/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/seed-places (web/src/app/api/seed-places/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "GET /api/seeder-places (web/src/app/api/seeder-places/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "POST /api/share-links (web/src/app/api/share-links/route.ts)",
+        "consumer": "(없음)"
+      },
+      {
+        "api": "PATCH /api/visits/[visitId]/memo (web/src/app/api/visits/[visitId]/memo/route.ts)",
+        "consumer": "(없음)"
+      }
+    ]
+  ]
+}

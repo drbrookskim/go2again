@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const out = process.argv[2];
+const b = await chromium.launch({ channel: 'chrome' });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto('http://localhost:3140/login', { timeout: 120000 });
+await p.locator('form').filter({ hasText: 'usr_me' }).getByRole('button').click();
+await p.waitForURL(u => !u.pathname.startsWith('/login'), { timeout: 120000 });
+await p.goto('http://localhost:3140/', { timeout: 120000 });
+await p.waitForLoadState('networkidle', { timeout: 120000 });
+await p.waitForTimeout(15000); await p.reload(); await p.waitForLoadState('networkidle',{timeout:120000}); await p.waitForTimeout(3000);
+console.log('url', p.url());
+await p.screenshot({ path: out + '/home.png', fullPage: true });
+console.log('errors', errs.length, errs.slice(0,3));
+await b.close();

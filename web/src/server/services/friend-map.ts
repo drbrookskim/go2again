@@ -1,0 +1,35 @@
+// REQ-14 친구의 내 맛집 지도(6-b) · REQ-06 AC-6 나만 보기 친구 = 기록 없는 친구와 같은 응답 · D-15-a 인증 visitCount만
+// 맞팔이 아니면(요청 상태 포함) 403 NOT_FRIEND. 상권 구분 없음(outside 포함). 정렬 visitCount ↓ → lastVisitedAt ↓.
+import { ApiFailure } from '@/lib/api-error';
+import { PROMOTION_MIN_VISITS } from '@/domain/constants';
+import { orderFriendMap } from '@/domain/order';
+import { visibleToFriend } from '@/domain/privacy';
+import { toPlaceSummary } from '@/server/adapters/place-provider';
+import { prisma, type Tx } from '@/server/db';
+import { areFriends } from './friends';
+import type { FriendMapItem, FriendMapResult } from '@/types/api';
+
+/** 한 사용자의 '내 맛집'(인증 visitCount ≥ 2) 목록. 친구 지도와 공개 지도가 같이 쓴다 */
+export async function myPlacesOf(ownerId: string, db: Tx = prisma): Promise<FriendMapItem[]> {
+  const stats = await db.placeStat.findMany({
+    where: { userId: ownerId, visitCount: { gte: PROMOTION_MIN_VISITS } },
+    include: { place: true },
+  });
+  return orderFriendMap(stats.map((s) => ({ s, visitCount: s.visitCount, lastVisitedAt: s.lastVisitedAt, placeId: s.placeId }))).map(
+    ({ s }) => ({
+      place: toPlaceSummary(s.place),
+      visitCount: s.visitCount,
+      lastVisitedAt: s.lastVisitedAt ? s.lastVisitedAt.toISOString() : null,
+    }),
+  );
+}
+
+export async function getFriendMap(viewerId: string, friendId: string, db = prisma): Promise<FriendMapResult> {
+  const friend = await db.user.findUnique({ where: { id: friendId }, select: { id: true, name: true, visibility: true } });
+  // 없는 사용자·나 자신·맞팔 아님은 모두 NOT_FRIEND(존재 여부를 드러내지 않는다)
+  if (!friend || friend.id === viewerId || !(await areFriends(db, viewerId, friend.id))) {
+    throw new ApiFailure(403, 'NOT_FRIEND', 'not a mutual friend');
+  }
+  const items = visibleToFriend(true, friend.visibility) ? await myPlacesOf(friend.id, db) : [];
+  return { friend: { userId: friend.id, name: friend.name }, items };
+}

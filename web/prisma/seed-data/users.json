@@ -1,0 +1,39 @@
+{
+  "users": [
+    { "id": "usr_me", "name": "나", "handle": "h_x82kq", "visibility": "friends" },
+    { "id": "usr_minsu", "name": "민수", "handle": "h_m3n8a", "visibility": "friends", "phone": "+821011110001" },
+    { "id": "usr_jieun", "name": "지은", "handle": "h_j7e2u", "visibility": "link" },
+    { "id": "usr_hana", "name": "하나", "handle": "h_h4n9a", "visibility": "friends", "phone": "+821011110003" },
+    { "id": "usr_doyun", "name": "도윤", "handle": "h_d5y3n", "visibility": "link", "phone": "+821011110002" },
+    { "id": "usr_seoyeon", "name": "서연", "handle": "h_s8y4e", "visibility": "friends", "isSeeder": true, "seederConsent": true },
+    { "id": "usr_dohyun", "name": "도현", "handle": "h_d2h6n", "visibility": "friends", "isSeeder": true, "seederConsent": true },
+    { "id": "usr_junho", "name": "준호", "handle": "h_j9n3h", "visibility": "friends", "isSeeder": true, "seederConsent": false },
+    { "id": "usr_yuna", "name": "유나", "handle": "h_y6n2a", "visibility": "private" }
+  ],
+  "friendships": [
+    { "a": "usr_me", "b": "usr_minsu", "channel": "invite_link" },
+    { "a": "usr_me", "b": "usr_jieun", "channel": "contacts" },
+    { "a": "usr_me", "b": "usr_yuna", "channel": "invite_link" },
+    { "a": "usr_minsu", "b": "usr_jieun", "channel": "invite_link" },
+    { "a": "usr_minsu", "b": "usr_hana", "channel": "contacts" },
+    { "a": "usr_jieun", "b": "usr_hana", "channel": "invite_link" },
+    { "a": "usr_minsu", "b": "usr_doyun", "channel": "contacts" },
+    { "a": "usr_jieun", "b": "usr_doyun", "channel": "invite_link" },
+    { "a": "usr_minsu", "b": "usr_seoyeon", "channel": "invite_link" },
+    { "a": "usr_jieun", "b": "usr_seoyeon", "channel": "invite_link" },
+    { "a": "usr_minsu", "b": "usr_dohyun", "channel": "invite_link" },
+    { "a": "usr_jieun", "b": "usr_dohyun", "channel": "invite_link" },
+    { "a": "usr_minsu", "b": "usr_junho", "channel": "invite_link" },
+    { "a": "usr_jieun", "b": "usr_junho", "channel": "invite_link" },
+    { "a": "usr_minsu", "b": "usr_yuna", "channel": "invite_link" },
+    { "a": "usr_jieun", "b": "usr_yuna", "channel": "invite_link" }
+  ],
+  "friendRequests": [
+    { "id": "fr_seed_hana", "from": "usr_hana", "to": "usr_me", "channel": "contacts" }
+  ],
+  "invites": [
+    { "code": "iv_me001", "inviterId": "usr_me" },
+    { "code": "iv_k3m9", "inviterId": "usr_minsu" },
+    { "code": "iv_jieun1", "inviterId": "usr_jieun" }
+  ]
+}

@@ -1,0 +1,32 @@
+'use client';
+// S-01 홈(모바일 전용): 상단 원형 계정 아이콘 → 폴더 탭(사용자 컬렉션) → 3열 원형 가게 그리드(스크롤).
+import { useEffect, useState } from 'react';
+import type { OntologyGraph } from '@/domain/ontology';
+import { useApiQuery } from '@/lib/use-api-query';
+import { MobileHomeView } from './MobileHomeView';
+
+export const LAST_AREA_KEY = 'dg_last_area';
+
+export function HomeScreen({ userName = null }: { userName?: string | null } = {}) {
+  const [version, setVersion] = useState(0);
+  const q = useApiQuery<OntologyGraph>(`/api/network?v=${version}`);
+  const activeGraph = q.status === 'success' ? q.data : null;
+
+  useEffect(() => {
+    const onRecorded = () => setVersion((v) => v + 1);
+    window.addEventListener('dg:checkin-recorded', onRecorded);
+    return () => window.removeEventListener('dg:checkin-recorded', onRecorded);
+  }, []);
+
+  return (
+    <section>
+      <MobileHomeView
+        userName={userName}
+        graph={activeGraph}
+        graphStatus={q.status}
+        graphErrorKind={q.status === 'error' ? q.kind : undefined}
+        onRetryGraph={q.retry}
+      />
+    </section>
+  );
+}
