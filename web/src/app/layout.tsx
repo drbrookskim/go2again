@@ -3,6 +3,7 @@ import { Noto_Sans_KR } from 'next/font/google';
 import { Suspense } from 'react';
 import { NoticeToast } from '@/components/feedback/NoticeToast';
 import { ToastProvider } from '@/components/feedback/ToastProvider';
+import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import './globals.css';
 
 // 영문 폰트(Instrument Sans) 및 모노스페이스(JetBrains Mono). 한글은 Paperlogy(@font-face).
@@ -19,12 +20,29 @@ const notoSansKr = Noto_Sans_KR({
 export const metadata: Metadata = {
   title: 'Go2Again 고고맛집',
   description: 'Go once. Love it. Go again. 별 다섯 개보다, 친구가 세 번 간 집.',
+  applicationName: '고고맛집',
+  appleWebApp: {
+    capable: true,
+    title: '고고맛집',
+    statusBarStyle: 'black-translucent',
+  },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#121316' },
+    { media: '(prefers-color-scheme: light)', color: '#faf7f2' },
+  ],
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('g2a_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();`;
@@ -45,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Suspense fallback={null}>
             <NoticeToast />
           </Suspense>
+          <ServiceWorkerRegister />
         </ToastProvider>
       </body>
     </html>

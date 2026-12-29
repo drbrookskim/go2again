@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { LinkButton } from '@/components/ui/Button';
 import { BrandMark } from '@/components/ui/BrandMark';
-import { SketchCamera, SketchRepeat, SketchShare } from '@/components/ui/SketchIcons';
+import { SketchCamera, SketchLogin, SketchRepeat, SketchShare } from '@/components/ui/SketchIcons';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { UserAccountBadge } from '@/components/ui/UserAccountBadge';
 import { HowItWorksInteractive } from './HowItWorksInteractive';
@@ -75,11 +75,7 @@ export function WelcomeScreen({
                 title="로그인"
                 className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-brand/60 hover:bg-surface-2 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M10.5 4.4H6.6c-.9 0-1.6.7-1.6 1.6v12c0 .9.7 1.6 1.6 1.6h3.9" />
-                  <path d="M14.5 12H5.5" />
-                  <path d="M11.6 8.6 15 12l-3.4 3.4" />
-                </svg>
+                <SketchLogin size={17} />
               </Link>
             )}
           </nav>
