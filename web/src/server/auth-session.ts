@@ -14,13 +14,15 @@ export type SessionUser = {
   name: string;
   handle: string;
   visibility: Visibility;
+  image: string | null;
   /** null이면 아직 POST /api/onboarding/complete 전 → (app) 레이아웃이 /onboarding으로 보낸다 */
   onboardedAt: Date | null;
 };
 
 /** 로그인한 사용자와 onboardedAt. 세션이 없거나 사용자 행이 지워졌으면 null */
 export async function getSessionUser(): Promise<SessionUser | null> {
-  const userId = await getSessionUserId();
+  const session = await auth();
+  const userId = session?.user?.id ?? null;
   if (!userId) return null;
   const u = await prisma.user.findUnique({
     where: { id: userId },
@@ -32,6 +34,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     name: u.name,
     handle: u.handle,
     visibility: u.visibility as Visibility,
+    image: typeof session?.user?.image === 'string' && session.user.image ? session.user.image : null,
     onboardedAt: u.onboardedAt,
   };
 }

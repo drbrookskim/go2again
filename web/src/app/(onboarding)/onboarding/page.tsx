@@ -18,6 +18,7 @@ export default async function OnboardingPage({
       ctaHref="/onboarding?step=connect"
       isLoggedIn={Boolean(user)}
       userName={user?.name ?? null}
+      userImage={user?.image ?? null}
     />
   );
 }

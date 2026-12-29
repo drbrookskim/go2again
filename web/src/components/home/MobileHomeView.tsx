@@ -277,12 +277,14 @@ function PlaceBubbleGrid({
 
 export function MobileHomeView({
   userName = null,
+  userImage = null,
   graph,
   graphStatus,
   graphErrorKind,
   onRetryGraph,
 }: {
   userName?: string | null;
+  userImage?: string | null;
   graph: OntologyGraph | null;
   graphStatus: 'loading' | 'error' | 'success';
   graphErrorKind?: ApiFailureKind;
@@ -293,6 +295,7 @@ export function MobileHomeView({
   const [creating, setCreating] = useState(false);
   const [createdVersion, setCreatedVersion] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {
     try {
@@ -384,7 +387,20 @@ export function MobileHomeView({
               data-testid="mobile-account-icon"
               className="group relative inline-flex h-[56px] w-[56px] cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2 text-xl font-bold leading-none text-brand transition hover:border-brand/70 hover:bg-brand-soft active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              {initial ? <span aria-hidden="true">{initial}</span> : <SketchUser size={26} />}
+              {userImage && !avatarFailed ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={userImage}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              ) : initial ? (
+                <span aria-hidden="true">{initial}</span>
+              ) : (
+                <SketchUser size={26} />
+              )}
               <span
                 aria-hidden="true"
                 className="absolute bottom-0 right-0 h-[var(--spacing-04)] w-[var(--spacing-04)] rounded-full border-2 border-surface bg-emerald-500"

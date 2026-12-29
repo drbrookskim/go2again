@@ -6,5 +6,12 @@ import { getSessionUser } from '@/server/auth-session';
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const user = await getSessionUser();
   const next = safeWelcomeNext((await searchParams).next);
-  return <WelcomeScreen next={next} isLoggedIn={Boolean(user)} userName={user?.name ?? null} />;
+  return (
+    <WelcomeScreen
+      next={next}
+      isLoggedIn={Boolean(user)}
+      userName={user?.name ?? null}
+      userImage={user?.image ?? null}
+    />
+  );
 }

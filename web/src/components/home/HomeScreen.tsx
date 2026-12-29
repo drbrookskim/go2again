@@ -7,7 +7,13 @@ import { MobileHomeView } from './MobileHomeView';
 
 export const LAST_AREA_KEY = 'dg_last_area';
 
-export function HomeScreen({ userName = null }: { userName?: string | null } = {}) {
+export function HomeScreen({
+  userName = null,
+  userImage = null,
+}: {
+  userName?: string | null;
+  userImage?: string | null;
+} = {}) {
   const [version, setVersion] = useState(0);
   const q = useApiQuery<OntologyGraph>(`/api/network?v=${version}`);
   const activeGraph = q.status === 'success' ? q.data : null;
@@ -22,6 +28,7 @@ export function HomeScreen({ userName = null }: { userName?: string | null } = {
     <section>
       <MobileHomeView
         userName={userName}
+        userImage={userImage}
         graph={activeGraph}
         graphStatus={q.status}
         graphErrorKind={q.status === 'error' ? q.kind : undefined}

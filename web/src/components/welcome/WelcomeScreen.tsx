@@ -25,12 +25,14 @@ export function WelcomeScreen({
   next = null,
   isLoggedIn = false,
   userName = null,
+  userImage = null,
   ctaHref,
   ctaLabel = T.START,
 }: {
   next?: string | null;
   isLoggedIn?: boolean;
   userName?: string | null;
+  userImage?: string | null;
   ctaHref?: string;
   ctaLabel?: string;
 }) {
@@ -65,7 +67,7 @@ export function WelcomeScreen({
             </a>
             <ThemeToggle compact />
             {isLoggedIn ? (
-              <UserAccountBadge name={userName} />
+              <UserAccountBadge name={userName} image={userImage} />
             ) : (
               <Link
                 href={href}

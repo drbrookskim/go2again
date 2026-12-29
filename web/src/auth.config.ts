@@ -9,10 +9,14 @@ export const authConfig = {
   callbacks: {
     jwt({ token, user }) {
       if (user?.id) token.sub = user.id;
+      if (user?.image) token.picture = user.image;
       return token;
     },
     session({ session, token }) {
       if (token.sub && session.user) session.user.id = token.sub;
+      if (typeof token.picture === 'string' && session.user) {
+        session.user.image = token.picture;
+      }
       return session;
     },
   },

@@ -5,5 +5,5 @@ import { getSessionUser } from '@/server/auth-session';
 
 export default async function HomePage() {
   const user = await getSessionUser();
-  return <HomeScreen userName={user?.name ?? null} />;
+  return <HomeScreen userName={user?.name ?? null} userImage={user?.image ?? null} />;
 }

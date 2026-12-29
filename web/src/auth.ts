@@ -98,8 +98,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       user.id = created.id;
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, account, profile }) {
       if (user?.id) token.sub = user.id;
+      if (typeof user?.image === 'string' && user.image) {
+        token.picture = user.image;
+      } else if (
+        account?.provider === 'google' &&
+        profile &&
+        typeof (profile as { picture?: unknown }).picture === 'string'
+      ) {
+        token.picture = (profile as { picture: string }).picture;
+      }
       return token;
     },
   },
