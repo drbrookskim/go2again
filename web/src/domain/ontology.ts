@@ -2,6 +2,7 @@
 // - 공간·길찾기는 외부 지도(네이버·카카오·구글)에 위임하고,
 //   서비스 내부는 '나 ↔ 친구 ↔ 맛집 ↔ 동네/범주'의 관계 네트워크로 표현한다.
 import { AREA_LABELS, AREA_SHORT_LABELS, PROMOTION_MIN_VISITS, isOneOf, MVP_AREAS } from './constants';
+import { shortRegionFromAddress } from './format';
 import type { Area } from '@/types/api';
 
 // ───────── 1. 개체 (Entity) ─────────
@@ -181,7 +182,22 @@ export type RawPlanInput = {
   origin: 'picked' | 'saved';
 };
 
-function areaLabelsFor(rawArea: string): { area: Area; shortLabel: string; fullLabel: string } {
+function areaLabelsFor(rawArea: string, address?: string | null): { area: Area; shortLabel: string; fullLabel: string } {
+  if (isOneOf(MVP_AREAS, rawArea) && rawArea !== 'suwon_all') {
+    return {
+      area: rawArea,
+      shortLabel: AREA_SHORT_LABELS[rawArea],
+      fullLabel: AREA_LABELS[rawArea],
+    };
+  }
+  const fromAddress = shortRegionFromAddress(address);
+  if (fromAddress) {
+    return {
+      area: isOneOf(MVP_AREAS, rawArea) ? rawArea : 'outside',
+      shortLabel: fromAddress,
+      fullLabel: fromAddress,
+    };
+  }
   if (isOneOf(MVP_AREAS, rawArea)) {
     return {
       area: rawArea,
@@ -332,7 +348,7 @@ export function buildOntologyGraph(input: {
       nextGoToScore = Number(nextGoToScore.toFixed(2));
     }
 
-    const { area, shortLabel, fullLabel } = areaLabelsFor(pl.area);
+    const { area, shortLabel, fullLabel } = areaLabelsFor(pl.area, pl.address);
     const areaEntry = areaCountMap.get(area) ?? { shortLabel, fullLabel, count: 0 };
     areaEntry.count += 1;
     areaCountMap.set(area, areaEntry);
