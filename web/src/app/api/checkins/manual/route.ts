@@ -8,7 +8,12 @@ import { prisma } from '@/server/db';
 import { recordVisitTx } from '@/server/services/checkin';
 import type { CheckinResult } from '@/types/api';
 
-const ALLOWED_CATEGORIES = ['한식', '카페', '고기', '베이커리', '일식', '양식', '중식', '주점', '치킨', '디저트', '분식', '기타'] as const;
+function normalizeCategory(raw: unknown): string {
+  if (typeof raw !== 'string') return '기타';
+  const cleaned = raw.replace(/[\r\n]+/g, ' ').trim();
+  if (!cleaned) return '기타';
+  return Array.from(cleaned).slice(0, 20).join('');
+}
 
 export const POST = withAuth(async ({ req, userId, meta }) => {
   const raw = await readJson(req);
@@ -33,7 +38,7 @@ export const POST = withAuth(async ({ req, userId, meta }) => {
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       if (!name || name.length > 60) throw new ApiFailure(400, 'VALIDATION_ERROR', '가게 이름을 입력해 주세요 (1~60자)');
       const area = isOneOf(AREAS, body.area) ? body.area : 'outside';
-      const category = isOneOf(ALLOWED_CATEGORIES, body.category) ? body.category : '기타';
+      const category = normalizeCategory(body.category);
 
       const rawLat = typeof body.lat === 'number' && Number.isFinite(body.lat) && body.lat >= -90 && body.lat <= 90 ? body.lat : 0;
       const rawLng = typeof body.lng === 'number' && Number.isFinite(body.lng) && body.lng >= -180 && body.lng <= 180 ? body.lng : 0;

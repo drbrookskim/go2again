@@ -11,8 +11,7 @@ import { Skeleton } from '@/components/states/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
 import { SketchFlag, SketchFriends, SketchPin } from '@/components/ui/SketchIcons';
-import { AREA_LABELS } from '@/domain/constants';
-import { formatFriendVisitLine, formatVisitLine } from '@/domain/format';
+import { formatFriendVisitLine, formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { MemoResult, PlaceDetail, PlaceDetailResult, ReportResult } from '@/types/api';
@@ -21,7 +20,8 @@ import { ExternalMapButtons } from './ExternalMapButtons';
 import { SaveButton } from './SaveButton';
 
 function subtitle(p: PlaceDetail): string {
-  return p.area === 'outside' ? p.category : `${AREA_LABELS[p.area]} · ${p.category}`;
+  const region = formatPlaceRegion(p.area, p.address);
+  return region ? `${region} · ${p.category}` : p.category;
 }
 
 export function PlaceDetailScreen({ placeId }: { placeId: string }) {

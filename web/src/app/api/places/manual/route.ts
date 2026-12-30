@@ -98,16 +98,18 @@ function getAreaCenter(area: MvpArea): { lat: number; lng: number } {
   };
 }
 
-function inferAreaFromCoords(lat: number, lng: number, fallbackArea: Area): Area {
-  for (const a of MVP_AREAS) {
+const SPECIFIC_MVP_AREAS = MVP_AREAS.filter((a) => a !== 'suwon_all');
+
+function inferAreaFromCoords(lat: number, lng: number): Area {
+  for (const a of SPECIFIC_MVP_AREAS) {
     const b = OSM_MAPS[a].coreBbox;
     if (b && lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east) return a;
   }
-  for (const a of MVP_AREAS) {
+  for (const a of SPECIFIC_MVP_AREAS) {
     const b = OSM_MAPS[a].bbox;
     if (lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east) return a;
   }
-  return fallbackArea;
+  return 'outside';
 }
 
 function inferCategory(cls: string | undefined, type: string | undefined): string {
@@ -182,7 +184,7 @@ async function searchNominatim(term: string, areaHint: MvpArea | null): Promise<
       out.push({
         osmId: `${r.osm_type ?? 'n'}${r.osm_id ?? r.place_id}`,
         name: name.slice(0, 60),
-        area: inferAreaFromCoords(lat, lng, areaHint ?? 'outside'),
+        area: inferAreaFromCoords(lat, lng),
         category: inferCategory(r.class, r.type),
         lat: Number(lat.toFixed(6)),
         lng: Number(lng.toFixed(6)),
@@ -282,7 +284,7 @@ export const GET = withAuth(async ({ req }) => {
     const kakaoCandidates: ExternalPlaceCandidate[] = ranked.map((doc) => ({
       osmId: `kakao-${doc.id}`,
       name: doc.name,
-      area: inferAreaFromCoords(doc.lat, doc.lng, areaHint ?? 'outside'),
+      area: inferAreaFromCoords(doc.lat, doc.lng),
       category: doc.detailCategory || doc.category,
       lat: doc.lat,
       lng: doc.lng,
