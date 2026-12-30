@@ -42,7 +42,7 @@ export class SeedPlaceProvider implements PlaceProvider {
     const term = q.trim();
     if (!term) return [];
     const rows = await this.db.place.findMany({
-      where: { name: { contains: term } },
+      where: { name: { contains: term, mode: 'insensitive' } },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: limit,
     });

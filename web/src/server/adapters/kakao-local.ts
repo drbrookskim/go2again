@@ -18,6 +18,16 @@ export type KakaoSearchOptions = {
   /** 검색 우선순위 보정용 기준 좌표(WGS84). 반경 제한(radius) 없이 정확도순으로 가깝고 관련도 높은 결과를 우선한다 */
   bias?: { lat: number; lng: number } | null;
   size?: number;
+  page?: number;
+};
+
+export type KakaoRankedCandidate = KakaoLocalCandidate & {
+  categoryGroupCode?: string;
+};
+
+export type KakaoSearchPageResult = {
+  candidates: KakaoRankedCandidate[];
+  isEnd: boolean;
 };
 
 type KakaoKeywordDocument = {
@@ -94,21 +104,24 @@ export function extractKakaoDetailCategory(
   return normalized;
 }
 
-export async function searchKakaoLocal(
+/** 카카오 로컬 키워드 검색(페이지네이션·업종 그룹 코드 포함). 실패 시 null 반환. */
+export async function searchKakaoLocalPage(
   query: string,
   options: KakaoSearchOptions = {},
   fetchImpl: typeof fetch = fetch,
-): Promise<KakaoLocalCandidate[] | null> {
+): Promise<KakaoSearchPageResult | null> {
   const apiKey = process.env.KAKAO_REST_API_KEY?.trim();
   if (!apiKey) return null;
 
   const term = query.trim();
-  if (!term) return [];
+  if (!term) return { candidates: [], isEnd: true };
 
-  const size = Math.min(15, Math.max(1, Math.trunc(options.size ?? 8)));
+  const size = Math.min(15, Math.max(1, Math.trunc(options.size ?? 15)));
+  const page = Math.min(45, Math.max(1, Math.trunc(options.page ?? 1)));
   const params = new URLSearchParams({
     query: term,
     size: String(size),
+    page: String(page),
     sort: 'accuracy',
   });
   if (options.bias && Number.isFinite(options.bias.lat) && Number.isFinite(options.bias.lng)) {
@@ -132,10 +145,13 @@ export async function searchKakaoLocal(
       return null;
     }
 
-    const data = (await res.json()) as { documents?: KakaoKeywordDocument[] };
+    const data = (await res.json()) as {
+      documents?: KakaoKeywordDocument[];
+      meta?: { is_end?: boolean };
+    };
     const docs = Array.isArray(data.documents) ? data.documents : [];
     const seen = new Set<string>();
-    const out: KakaoLocalCandidate[] = [];
+    const out: KakaoRankedCandidate[] = [];
 
     for (const doc of docs) {
       const id = (doc.id ?? '').trim();
@@ -147,6 +163,7 @@ export async function searchKakaoLocal(
       seen.add(id);
 
       const address = (doc.road_address_name || doc.address_name || '').trim();
+      const groupCode = (doc.category_group_code ?? '').trim().toUpperCase() || undefined;
       out.push({
         id,
         name: name.slice(0, 60),
@@ -155,10 +172,14 @@ export async function searchKakaoLocal(
         lat: Number(lat.toFixed(6)),
         lng: Number(lng.toFixed(6)),
         address: address.slice(0, 200),
-        phone: (doc.phone ?? '').trim().slice(0, 40) || undefined,
+        ...(doc.phone?.trim() ? { phone: doc.phone.trim().slice(0, 40) } : {}),
+        ...(groupCode ? { categoryGroupCode: groupCode } : {}),
       });
     }
-    return out;
+    return {
+      candidates: out,
+      isEnd: Boolean(data.meta?.is_end ?? docs.length < size),
+    };
   } catch (err) {
     const message = err instanceof Error ? err.name : 'unknown';
     console.warn(`[kakao-local] search error (${message})`);
@@ -166,6 +187,25 @@ export async function searchKakaoLocal(
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function searchKakaoLocal(
+  query: string,
+  options: KakaoSearchOptions = {},
+  fetchImpl: typeof fetch = fetch,
+): Promise<KakaoLocalCandidate[] | null> {
+  const pageResult = await searchKakaoLocalPage(query, { ...options, size: options.size ?? 8 }, fetchImpl);
+  if (!pageResult) return null;
+  return pageResult.candidates.map((c) => ({
+    id: c.id,
+    name: c.name,
+    category: c.category,
+    detailCategory: c.detailCategory,
+    lat: c.lat,
+    lng: c.lng,
+    address: c.address,
+    ...(c.phone ? { phone: c.phone } : {}),
+  }));
 }
 
 const phoneCache = new Map<string, { phone: string | null; expiresAt: number }>();

@@ -2,11 +2,12 @@
 // 로컬 DB(Place)를 우선 검색하고, KAKAO_REST_API_KEY가 있으면 카카오 로컬 키워드 검색을 우선 사용한다.
 // 카카오 키가 없거나 실패하면 내장 OSM POI와 OpenStreetMap Nominatim으로 폴백한다.
 import { ok, withAuth } from '@/lib/api';
-import { AREA_LABELS, isOneOf, MVP_AREAS } from '@/domain/constants';
+import { AREA_LABELS, AREA_SHORT_LABELS, isOneOf, MVP_AREAS } from '@/domain/constants';
+import { isValidCoords } from '@/domain/geo';
 import { normalizeQueryName } from '@/lib/deeplink';
 import { OSM_MAPS } from '@/data/osm-maps';
 import poisRaw from '@/data/osm-maps/pois.json';
-import { searchKakaoLocal } from '@/server/adapters/kakao-local';
+import { searchKakaoLocalPage, type KakaoRankedCandidate } from '@/server/adapters/kakao-local';
 import { getPlaceProvider } from '@/server/adapters/place-provider';
 import type { Area, MvpArea, PlaceSearchResult, PlaceSummary } from '@/types/api';
 
@@ -68,9 +69,26 @@ export type ExternalPlaceCandidate = {
   providerPlaceId?: string;
 };
 
+type ManualSearchScope = 'all' | 'area' | 'nearby';
+
 type ManualSearchResult = PlaceSearchResult & {
   external: ExternalPlaceCandidate[];
+  hasMore: boolean;
+  source: 'kakao' | 'fallback';
+  effectiveQuery?: string;
 };
+
+function rankFoodFirst(list: KakaoRankedCandidate[]): KakaoRankedCandidate[] {
+  // 음식점(FD6)·카페(CE7)를 우선 노출하되, 비분류 장소(팝업·푸드코트 등)도 누락하지 않고 뒤에 유지한다.
+  return list
+    .map((item, idx) => ({
+      item,
+      idx,
+      priority: item.categoryGroupCode === 'FD6' || item.categoryGroupCode === 'CE7' ? 0 : 1,
+    }))
+    .sort((a, b) => a.priority - b.priority || a.idx - b.idx)
+    .map((entry) => entry.item);
+}
 
 function getAreaCenter(area: MvpArea): { lat: number; lng: number } {
   const b = OSM_MAPS[area].coreBbox ?? OSM_MAPS[area].bbox;
@@ -180,28 +198,88 @@ async function searchNominatim(term: string, areaHint: MvpArea | null): Promise<
 }
 
 export const GET = withAuth(async ({ req }) => {
-  const term = (req.nextUrl.searchParams.get('q') ?? '').trim();
-  if (!term || term.length > 50) return ok<ManualSearchResult>({ items: [], external: [] });
-  const rawArea = req.nextUrl.searchParams.get('area');
+  const sp = req.nextUrl.searchParams;
+  const term = (sp.get('q') ?? '').trim();
+  if (!term || term.length > 50) {
+    return ok<ManualSearchResult>({ items: [], external: [], hasMore: false, source: 'kakao' });
+  }
+
+  const rawArea = sp.get('area');
   const areaHint = isOneOf(MVP_AREAS, rawArea) ? rawArea : null;
-  const bias = areaHint ? getAreaCenter(areaHint) : null;
+  const rawScope = sp.get('scope');
+  const scope: ManualSearchScope =
+    rawScope === 'all' || rawScope === 'nearby' || rawScope === 'area'
+      ? rawScope
+      : areaHint
+        ? 'area'
+        : 'all';
+
+  const rawPage = Number(sp.get('page') ?? '1');
+  const page = Number.isFinite(rawPage) ? Math.min(3, Math.max(1, Math.trunc(rawPage))) : 1;
+
+  // 사용자 좌표는 이번 카카오 검색 바이어스에만 일시적으로 쓰고 저장·로그하지 않는다.
+  const rawLat = sp.get('lat');
+  const rawLng = sp.get('lng');
+  const userBias =
+    scope === 'nearby' && rawLat !== null && rawLng !== null
+      ? (() => {
+          const lat = Number(rawLat);
+          const lng = Number(rawLng);
+          return isValidCoords(lat, lng) ? { lat, lng } : null;
+        })()
+      : null;
+
+  const bias =
+    scope === 'nearby'
+      ? userBias
+      : scope === 'area' && areaHint
+        ? getAreaCenter(areaHint)
+        : null;
 
   const [items, kakaoRaw] = await Promise.all([
-    getPlaceProvider().search(term, 8),
-    searchKakaoLocal(term, { bias, size: 8 }),
+    page === 1 ? getPlaceProvider().search(term, 8) : Promise.resolve<PlaceSummary[]>([]),
+    searchKakaoLocalPage(term, { bias, size: 15, page }),
   ]);
 
   let resolvedKakao = kakaoRaw;
-  if (resolvedKakao !== null && resolvedKakao.length === 0) {
+  let effectiveQuery = term;
+
+  // 1페이지 결과가 비었을 때 정제 상호 → 지역명 보강 → bias 해제(전국) 순으로 자동 재시도한다.
+  if (page === 1 && resolvedKakao !== null && resolvedKakao.candidates.length === 0) {
     const coreTerm = normalizeQueryName(term, true);
     if (coreTerm && coreTerm !== term) {
-      resolvedKakao = await searchKakaoLocal(coreTerm, { bias, size: 8 });
+      const retry = await searchKakaoLocalPage(coreTerm, { bias, size: 15, page: 1 });
+      if (retry && retry.candidates.length > 0) {
+        resolvedKakao = retry;
+        effectiveQuery = coreTerm;
+      }
+    }
+  }
+  if (page === 1 && resolvedKakao !== null && resolvedKakao.candidates.length === 0 && scope === 'area' && areaHint) {
+    const areaWord = AREA_SHORT_LABELS[areaHint];
+    if (areaWord && !term.includes(areaWord)) {
+      const prefixed = `${areaWord} ${term}`;
+      const retry = await searchKakaoLocalPage(prefixed, { bias, size: 15, page: 1 });
+      if (retry && retry.candidates.length > 0) {
+        resolvedKakao = retry;
+        effectiveQuery = prefixed;
+      }
+    }
+  }
+  if (page === 1 && resolvedKakao !== null && resolvedKakao.candidates.length === 0 && bias !== null) {
+    const retry = await searchKakaoLocalPage(term, { bias: null, size: 15, page: 1 });
+    if (retry && retry.candidates.length > 0) {
+      resolvedKakao = retry;
     }
   }
 
   let candidates: ExternalPlaceCandidate[];
+  let hasMore = false;
+  let source: 'kakao' | 'fallback' = 'kakao';
+
   if (resolvedKakao !== null) {
-    const kakaoCandidates: ExternalPlaceCandidate[] = resolvedKakao.map((doc) => ({
+    const ranked = rankFoodFirst(resolvedKakao.candidates);
+    const kakaoCandidates: ExternalPlaceCandidate[] = ranked.map((doc) => ({
       osmId: `kakao-${doc.id}`,
       name: doc.name,
       area: inferAreaFromCoords(doc.lat, doc.lng, areaHint ?? 'outside'),
@@ -212,23 +290,44 @@ export const GET = withAuth(async ({ req }) => {
       provider: 'kakao',
       providerPlaceId: doc.id,
     }));
-    candidates = kakaoCandidates.length > 0 ? kakaoCandidates : searchBundledPois(term, areaHint, 8);
+    hasMore = !resolvedKakao.isEnd && page < 3;
+    if (kakaoCandidates.length > 0) {
+      candidates = kakaoCandidates;
+    } else if (page === 1) {
+      candidates = searchBundledPois(term, areaHint, 10);
+      source = candidates.length > 0 ? 'fallback' : 'kakao';
+    } else {
+      candidates = [];
+    }
   } else {
-    const localPois = searchBundledPois(term, areaHint, 8);
-    const nominatimRaw = localPois.length >= 5 ? ([] as ExternalPlaceCandidate[]) : await searchNominatim(term, areaHint);
-    candidates = [...localPois, ...nominatimRaw];
+    source = 'fallback';
+    if (page === 1) {
+      const localPois = searchBundledPois(term, areaHint, 10);
+      const nominatimRaw = localPois.length >= 5 ? ([] as ExternalPlaceCandidate[]) : await searchNominatim(term, areaHint);
+      candidates = [...localPois, ...nominatimRaw];
+    } else {
+      candidates = [];
+    }
   }
 
   const existingKeys = new Set(items.map((i: PlaceSummary) => `${i.area}|${i.name.trim().toLowerCase()}`));
   const mergedExternal: ExternalPlaceCandidate[] = [];
   const seenExt = new Set<string>();
   for (const cand of candidates) {
-    const key = `${cand.area}|${cand.name.trim().toLowerCase()}`;
-    if (existingKeys.has(key) || seenExt.has(key)) continue;
+    const key = cand.providerPlaceId
+      ? `${cand.provider ?? 'ext'}:${cand.providerPlaceId}`
+      : `${cand.area}|${cand.name.trim().toLowerCase()}`;
+    if (existingKeys.has(`${cand.area}|${cand.name.trim().toLowerCase()}`) || seenExt.has(key)) continue;
     seenExt.add(key);
     mergedExternal.push(cand);
-    if (mergedExternal.length >= 8) break;
+    if (mergedExternal.length >= 15) break;
   }
 
-  return ok<ManualSearchResult>({ items, external: mergedExternal });
+  return ok<ManualSearchResult>({
+    items,
+    external: mergedExternal,
+    hasMore,
+    source,
+    ...(effectiveQuery !== term ? { effectiveQuery } : {}),
+  });
 });

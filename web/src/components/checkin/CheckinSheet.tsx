@@ -515,9 +515,16 @@ type ExternalPlaceCandidate = {
   providerPlaceId?: string;
 };
 
+type ManualSearchScope = 'all' | 'area' | 'nearby';
+
 type ManualSearchResponse = PlaceSearchResult & {
   external?: ExternalPlaceCandidate[];
+  hasMore?: boolean;
+  source?: 'kakao' | 'fallback';
+  effectiveQuery?: string;
 };
+
+const INITIAL_VISIBLE_EXTERNAL = 8;
 
 function readInitialManualArea(): Area {
   try {
@@ -545,9 +552,19 @@ function ManualCheckin({
 }) {
   const [name, setName] = useState('');
   const [area, setArea] = useState<Area>('suwon');
+  const [scope, setScope] = useState<ManualSearchScope>('all');
+  const [nearbyCoords, setNearbyCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [category, setCategory] = useState<string>('한식');
   const [matches, setMatches] = useState<PlaceSummary[]>([]);
   const [externalMatches, setExternalMatches] = useState<ExternalPlaceCandidate[]>([]);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EXTERNAL);
+  const [page, setPage] = useState(1);
+  const [hasMoreRemote, setHasMoreRemote] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [searchSource, setSearchSource] = useState<'kakao' | 'fallback'>('kakao');
+  const [searchError, setSearchError] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchedOnce, setSearchedOnce] = useState(false);
   const [showMapPicker, setShowMapPicker] = useState(false);
@@ -558,25 +575,110 @@ function ManualCheckin({
     setArea(readInitialManualArea());
   }, []);
 
-  async function runSearch(rawTerm: string, targetArea: Area) {
+  async function runSearch(
+    rawTerm: string,
+    targetArea: Area,
+    targetScope: ManualSearchScope,
+    targetCoords: { lat: number; lng: number } | null,
+    targetPage = 1,
+    append = false,
+  ) {
     const term = rawTerm.trim();
     if (!term) {
       setMatches([]);
       setExternalMatches([]);
+      setHasMoreRemote(false);
+      setSearchError(false);
       setSearchedOnce(false);
       return;
     }
     const seq = (searchSeq.current += 1);
-    setSearching(true);
-    const params = new URLSearchParams({ q: term });
-    if (isOneOf(MVP_AREAS, targetArea)) params.set('area', targetArea);
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setSearching(true);
+      setSearchError(false);
+      setVisibleCount(INITIAL_VISIBLE_EXTERNAL);
+      setPage(1);
+    }
+    const params = new URLSearchParams({ q: term, scope: targetScope, page: String(targetPage) });
+    if (targetScope === 'area' && isOneOf(MVP_AREAS, targetArea)) params.set('area', targetArea);
+    if (targetScope === 'nearby' && targetCoords) {
+      params.set('lat', String(targetCoords.lat));
+      params.set('lng', String(targetCoords.lng));
+    }
     const r = await apiFetch<ManualSearchResponse>(`/api/places/manual?${params.toString()}`);
     if (seq !== searchSeq.current) return;
     setSearching(false);
+    setLoadingMore(false);
     setSearchedOnce(true);
-    if (r.ok) {
+    if (!r.ok) {
+      setSearchError(true);
+      if (!append) {
+        setMatches([]);
+        setExternalMatches([]);
+        setHasMoreRemote(false);
+      }
+      return;
+    }
+    setSearchError(false);
+    setSearchSource(r.data.source ?? 'kakao');
+    setHasMoreRemote(Boolean(r.data.hasMore));
+    setPage(targetPage);
+    if (append) {
+      const incoming = r.data.external ?? [];
+      setExternalMatches((prev) => {
+        const seen = new Set(prev.map((x) => x.osmId));
+        const merged = [...prev, ...incoming.filter((x) => !seen.has(x.osmId))];
+        setVisibleCount(merged.length);
+        return merged;
+      });
+    } else {
       setMatches(r.data.items);
       setExternalMatches(r.data.external ?? []);
+    }
+  }
+
+  function handleScopeSelect(nextScope: ManualSearchScope) {
+    setLocationError(null);
+    if (nextScope !== 'nearby') {
+      setScope(nextScope);
+      return;
+    }
+    if (nearbyCoords) {
+      setScope('nearby');
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationError('이 기기에서는 위치 정보를 사용할 수 없어요.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        setLocating(false);
+        setNearbyCoords(coords);
+        setScope('nearby');
+      },
+      () => {
+        setLocating(false);
+        setLocationError('위치를 가져오지 못했어요. 전국 검색으로 계속 찾아보세요.');
+      },
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 60_000 },
+    );
+  }
+
+  function handleShowMore() {
+    if (visibleCount < externalMatches.length) {
+      setVisibleCount(externalMatches.length);
+      return;
+    }
+    if (hasMoreRemote && !loadingMore) {
+      void runSearch(name, area, scope, nearbyCoords, page + 1, true);
     }
   }
 
@@ -585,15 +687,17 @@ function ManualCheckin({
     if (!term) {
       setMatches([]);
       setExternalMatches([]);
+      setHasMoreRemote(false);
+      setSearchError(false);
       setSearchedOnce(false);
       return;
     }
     const timer = setTimeout(() => {
-      void runSearch(term, area);
+      void runSearch(term, area, scope, nearbyCoords, 1, false);
     }, 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, area]);
+  }, [name, area, scope, nearbyCoords]);
 
   async function submitExisting(p: PlaceSummary) {
     if (disabled) return;
@@ -673,26 +777,73 @@ function ManualCheckin({
             variant="secondary"
             className="shrink-0 px-3.5"
             disabled={disabled || !name.trim() || searching}
-            onClick={() => void runSearch(name, area)}
+            onClick={() => void runSearch(name, area, scope, nearbyCoords, 1, false)}
           >
             검색
           </Button>
         </div>
+        <div role="group" aria-label="검색 범위" className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          {(
+            [
+              { key: 'all', label: '전국 검색' },
+              { key: 'area', label: isOneOf(MVP_AREAS, area) ? AREA_LABELS[area] : '선택 지역' },
+              { key: 'nearby', label: locating ? '위치 확인 중…' : '내 주변' },
+            ] as const
+          ).map((opt) => {
+            const active = scope === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={active}
+                disabled={disabled || locating}
+                onClick={() => handleScopeSelect(opt.key)}
+                className={`min-h-8 cursor-pointer rounded-full border px-3 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 ${
+                  active
+                    ? 'border-brand bg-brand-soft text-brand'
+                    : 'border-line bg-surface-2 text-ink-muted hover:border-brand/50 hover:text-ink'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+        {locationError ? <p className="text-xs text-ink-muted">{locationError}</p> : null}
       </div>
 
       {searching ? <Spinner /> : null}
+      {!searching && searchError ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+          <p className="text-xs text-ink-muted">검색에 실패했어요. 잠시 후 다시 시도해 주세요.</p>
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-8 shrink-0 px-2.5 text-xs"
+            disabled={disabled || !name.trim()}
+            onClick={() => void runSearch(name, area, scope, nearbyCoords, 1, false)}
+          >
+            다시 시도
+          </Button>
+        </div>
+      ) : null}
       {matches.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           <p className="text-xs font-semibold text-ink-muted">등록된 장소</p>
-          <PlaceList places={matches.slice(0, 5)} disabled={disabled} onSelect={(p) => void submitExisting(p)} />
+          <PlaceList places={matches.slice(0, 8)} disabled={disabled} onSelect={(p) => void submitExisting(p)} />
         </div>
       ) : null}
 
       {externalMatches.length > 0 ? (
         <div className="flex flex-col gap-1.5">
-          <p className="text-xs font-semibold text-ink-muted">지도에서 찾은 가게</p>
-          <ul className="flex max-h-44 flex-col gap-1.5 overflow-y-auto">
-            {externalMatches.slice(0, 5).map((item) => (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-ink-muted">지도에서 찾은 가게</p>
+            {searchSource === 'fallback' ? (
+              <span className="text-[11px] text-ink-muted">기본 목록으로 검색됨</span>
+            ) : null}
+          </div>
+          <ul className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
+            {externalMatches.slice(0, visibleCount).map((item) => (
               <li
                 key={item.osmId}
                 className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2"
@@ -715,11 +866,34 @@ function ManualCheckin({
               </li>
             ))}
           </ul>
+          {visibleCount < externalMatches.length || hasMoreRemote ? (
+            <button
+              type="button"
+              disabled={disabled || loadingMore}
+              onClick={handleShowMore}
+              className="min-h-9 w-full cursor-pointer rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink-muted transition hover:border-brand/50 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loadingMore ? '불러오는 중…' : '결과 더 보기'}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
-      {!searching && searchedOnce && name.trim() && matches.length === 0 && externalMatches.length === 0 ? (
-        <p className="text-xs text-ink-muted">검색 결과가 없어요. 아래에서 지역·분류를 고르고 직접 등록할 수 있어요.</p>
+      {!searching && !searchError && searchedOnce && name.trim() && matches.length === 0 && externalMatches.length === 0 ? (
+        <div className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+          <p className="text-xs text-ink-muted">
+            검색 결과가 없어요. 아래에서 지역·분류를 고르고 직접 등록할 수 있어요.
+          </p>
+          {scope !== 'all' ? (
+            <button
+              type="button"
+              onClick={() => setScope('all')}
+              className="cursor-pointer text-xs font-semibold text-brand underline underline-offset-2"
+            >
+              전국으로 다시 찾기
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="grid grid-cols-2 gap-2">
