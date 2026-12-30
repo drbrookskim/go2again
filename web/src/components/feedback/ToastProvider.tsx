@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-full max-w-[480px] justify-center px-[var(--spacing-05)]"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+var(--bottom-safe))] z-50 mx-auto flex w-full max-w-[480px] justify-center px-[var(--spacing-05)]"
       >
         {message ? (
           <p className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white shadow-lg">{message}</p>

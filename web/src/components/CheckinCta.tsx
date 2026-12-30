@@ -10,7 +10,7 @@ export const CHECKIN_CTA_LABEL = '다녀왔어요';
 export function CheckinCta({ entryPoint }: { entryPoint: EntryPoint }) {
   const { openCheckin } = useCheckin();
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-10)+env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-[480px] px-[var(--spacing-05)] pb-[var(--spacing-05)] ps-[max(var(--spacing-05),env(safe-area-inset-left))] pe-[max(var(--spacing-05),env(safe-area-inset-right))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-10)+var(--bottom-safe))] z-30 mx-auto w-full max-w-[480px] px-[var(--spacing-05)] pb-[var(--spacing-05)] ps-[max(var(--spacing-05),env(safe-area-inset-left))] pe-[max(var(--spacing-05),env(safe-area-inset-right))]">
       <button
         type="button"
         onClick={() => openCheckin(entryPoint)}

@@ -132,7 +132,15 @@
   --radius-panel: 0.75rem;   /* 12px - 폴더 패널 외부 */
   --radius-control: 0.5rem;  /* 8px  - 버튼·탭·입력 컨트롤 */
   --radius-nested: 0.375rem; /* 6px  - 패널 내부 중첩 요소 */
+  /* 하단 안전영역: 브라우저(Safari)는 기본값 유지, 홈 화면 추가 PWA(standalone)는 아래로 내려 Home Indicator와 자연스럽게 맞춘다 */
+  --bottom-safe: env(safe-area-inset-bottom);
   color-scheme: dark;
+}
+
+@media all and (display-mode: standalone) {
+  :root {
+    --bottom-safe: calc(env(safe-area-inset-bottom) * 0.5);
+  }
 }
 
 html[data-theme='light'] {
@@ -237,6 +245,10 @@ html[data-theme='light'] {
   --breakpoint-carbon-lg: 66rem;   /* 1056px - 16 col, gutter 16px, margin 16px */
   --breakpoint-carbon-xlg: 82rem;  /* 1312px - 16 col, gutter 16px, margin 16px */
   --breakpoint-carbon-max: 99rem;  /* 1584px - 16 col, gutter 16px, margin 24px */
+}
+
+html {
+  background: var(--bg);
 }
 
 body {

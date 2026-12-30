@@ -20,10 +20,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // 하단 고정 요소(탭 $spacing-10=64px, CTA $spacing-09=48px + 하단 여백 $spacing-05=16px) 확보
   const bottomPad = entryPoint
-    ? 'pb-[calc(var(--spacing-13)+env(safe-area-inset-bottom))]'
+    ? 'pb-[calc(var(--spacing-13)+var(--bottom-safe))]'
     : tabs
-      ? 'pb-[calc(var(--spacing-11)+env(safe-area-inset-bottom))]'
-      : 'pb-[max(var(--spacing-05),env(safe-area-inset-bottom))]';
+      ? 'pb-[calc(var(--spacing-11)+var(--bottom-safe))]'
+      : 'pb-[max(var(--spacing-05),var(--bottom-safe))]';
   const active = activeTabFor(pathname);
 
   return (

@@ -182,8 +182,8 @@ export function WelcomeScreen({
         id="how"
         className={`relative z-10 px-[var(--spacing-05)] ${
           showBottomNav
-            ? 'pb-[calc(var(--spacing-10)+var(--spacing-06)+env(safe-area-inset-bottom))]'
-            : 'pb-[calc(var(--spacing-08)+env(safe-area-inset-bottom))]'
+            ? 'pb-[calc(var(--spacing-10)+var(--spacing-06)+var(--bottom-safe))]'
+            : 'pb-[calc(var(--spacing-08)+var(--bottom-safe))]'
         }`}
       >
         <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-04)]">
