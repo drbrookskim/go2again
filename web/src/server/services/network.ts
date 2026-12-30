@@ -9,79 +9,19 @@ import {
   type RawPlanInput,
   type RawTagInput,
 } from '@/domain/ontology';
+import { visibleToFriend } from '@/domain/privacy';
 import { prisma } from '@/server/db';
-import { visibleFriendIdsOf } from './friends';
 
 export async function getOntologyNetwork(userId: string, db = prisma): Promise<OntologyGraph> {
-  const [me, visibleFriendIds, friendships] = await Promise.all([
+  // 1라운드: 내 정보·친구 관계·내 담은/저장 장소를 병렬 조회(중복 friendship·user 조회 제거)
+  const [me, friendships, myPickedStats, mySaves] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: { id: true, name: true, handle: true },
     }),
-    visibleFriendIdsOf(db, userId),
     db.friendship.findMany({
       where: { OR: [{ userLowId: userId }, { userHighId: userId }] },
       select: { userLowId: true, userHighId: true, channel: true },
-    }),
-  ]);
-
-  const channelByFriend = new Map<string, string>();
-  for (const f of friendships) {
-    const otherId = f.userLowId === userId ? f.userHighId : f.userLowId;
-    channelByFriend.set(otherId, f.channel);
-  }
-
-  const friendUsers = visibleFriendIds.length
-    ? await db.user.findMany({
-        where: { id: { in: visibleFriendIds } },
-        select: { id: true, name: true, handle: true },
-      })
-    : [];
-
-  const persons: RawPersonInput[] = [
-    {
-      userId,
-      name: me?.name ?? '나',
-      handle: me?.handle ?? '',
-      isMe: true,
-    },
-    ...friendUsers.map((u) => ({
-      userId: u.id,
-      name: u.name,
-      handle: u.handle,
-      isMe: false,
-      channel: channelByFriend.get(u.id),
-    })),
-  ];
-
-  const networkUserIds = [userId, ...friendUsers.map((u) => u.id)];
-
-  const [visits, myPickedStats, mySaves] = await Promise.all([
-    db.visit.findMany({
-      where: {
-        userId: { in: networkUserIds },
-        status: { not: 'held' },
-      },
-      select: {
-        userId: true,
-        placeId: true,
-        status: true,
-        occurredAt: true,
-        memo: true,
-        place: {
-          select: {
-            id: true,
-            name: true,
-            area: true,
-            category: true,
-            lat: true,
-            lng: true,
-            address: true,
-          },
-        },
-      },
-      orderBy: { occurredAt: 'desc' },
-      take: 400,
     }),
     db.placeStat.findMany({
       where: { userId, pickedAt: { not: null } },
@@ -122,6 +62,68 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
       take: 120,
     }),
   ]);
+
+  const channelByFriend = new Map<string, string>();
+  const friendIds: string[] = [];
+  for (const f of friendships) {
+    const otherId = f.userLowId === userId ? f.userHighId : f.userLowId;
+    channelByFriend.set(otherId, f.channel);
+    friendIds.push(otherId);
+  }
+
+  // 2라운드: 친구 visibility·프로필을 1회로 조회하고, 나에게 공개된 친구만 필터링
+  const rawFriendUsers = friendIds.length
+    ? await db.user.findMany({
+        where: { id: { in: friendIds } },
+        select: { id: true, name: true, handle: true, visibility: true },
+      })
+    : [];
+  const friendUsers = rawFriendUsers.filter((u) => visibleToFriend(true, u.visibility));
+
+  const persons: RawPersonInput[] = [
+    {
+      userId,
+      name: me?.name ?? '나',
+      handle: me?.handle ?? '',
+      isMe: true,
+    },
+    ...friendUsers.map((u) => ({
+      userId: u.id,
+      name: u.name,
+      handle: u.handle,
+      isMe: false,
+      channel: channelByFriend.get(u.id),
+    })),
+  ];
+
+  const networkUserIds = [userId, ...friendUsers.map((u) => u.id)];
+
+  const visits = await db.visit.findMany({
+    where: {
+      userId: { in: networkUserIds },
+      status: { not: 'held' },
+    },
+    select: {
+      userId: true,
+      placeId: true,
+      status: true,
+      occurredAt: true,
+      memo: true,
+      place: {
+        select: {
+          id: true,
+          name: true,
+          area: true,
+          category: true,
+          lat: true,
+          lng: true,
+          address: true,
+        },
+      },
+    },
+    orderBy: { occurredAt: 'desc' },
+    take: 400,
+  });
 
   const placeMap = new Map<string, RawPlaceInput>();
   const registerPlace = (p: {

@@ -242,4 +242,20 @@ describe('MobileHomeView', () => {
     expect(newTab.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByRole('link', { name: '장소 넣기' })).toBeTruthy();
   });
+
+  test('initialCollections가 주어지면 마운트 시 /api/collections 중복 fetch를 건너뛴다', () => {
+    render(
+      <MobileHomeView
+        userName="민수"
+        initialCollections={{ items: [{ collectionId: 'cl_ssr', name: 'SSR모음', placeCount: 0 }] }}
+        graph={SAMPLE_GRAPH}
+        graphStatus="success"
+        onRetryGraph={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: 'SSR모음' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: '전체 가게 목록' })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

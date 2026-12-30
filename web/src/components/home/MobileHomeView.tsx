@@ -278,6 +278,7 @@ function PlaceBubbleGrid({
 export function MobileHomeView({
   userName = null,
   userImage = null,
+  initialCollections,
   graph,
   graphStatus,
   graphErrorKind,
@@ -285,12 +286,15 @@ export function MobileHomeView({
 }: {
   userName?: string | null;
   userImage?: string | null;
+  initialCollections?: CollectionsResult;
   graph: OntologyGraph | null;
   graphStatus: 'loading' | 'error' | 'success';
   graphErrorKind?: ApiFailureKind;
   onRetryGraph: () => void;
 }) {
-  const collectionsQuery = useApiQuery<CollectionsResult>('/api/collections');
+  const collectionsQuery = useApiQuery<CollectionsResult>('/api/collections', {
+    initialData: initialCollections,
+  });
   const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
   const [creating, setCreating] = useState(false);
   const [createdVersion, setCreatedVersion] = useState(0);

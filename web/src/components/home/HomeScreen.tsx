@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { OntologyGraph } from '@/domain/ontology';
 import { useApiQuery } from '@/lib/use-api-query';
+import type { CollectionsResult } from '@/types/api';
 import { MobileHomeView } from './MobileHomeView';
 
 export const LAST_AREA_KEY = 'dg_last_area';
@@ -10,12 +11,18 @@ export const LAST_AREA_KEY = 'dg_last_area';
 export function HomeScreen({
   userName = null,
   userImage = null,
+  initialGraph,
+  initialCollections,
 }: {
   userName?: string | null;
   userImage?: string | null;
+  initialGraph?: OntologyGraph;
+  initialCollections?: CollectionsResult;
 } = {}) {
   const [version, setVersion] = useState(0);
-  const q = useApiQuery<OntologyGraph>(`/api/network?v=${version}`);
+  const q = useApiQuery<OntologyGraph>(`/api/network?v=${version}`, {
+    initialData: initialGraph,
+  });
   const activeGraph = q.status === 'success' ? q.data : null;
 
   useEffect(() => {
@@ -29,6 +36,7 @@ export function HomeScreen({
       <MobileHomeView
         userName={userName}
         userImage={userImage}
+        initialCollections={initialCollections}
         graph={activeGraph}
         graphStatus={q.status}
         graphErrorKind={q.status === 'error' ? q.kind : undefined}
