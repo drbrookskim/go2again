@@ -101,8 +101,18 @@ function ColdStart({ onChoose }: { onChoose: () => void }) {
 function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => void }) {
   const router = useRouter();
   const q = useApiQuery<SeedPlacesResult>(`/api/seed-places?area=${area}`);
+  const allAreasQuery = useApiQuery<SeedPlacesResult>('/api/seed-places?area=all');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<'idle' | 'saving' | 'failed'>('idle');
+
+  const registeredAreas: MvpArea[] = (() => {
+    const source = allAreasQuery.status === 'success' ? allAreasQuery.data.items : area === 'all' && q.status === 'success' ? q.data.items : [];
+    const seen = new Set<MvpArea>();
+    for (const item of source) {
+      if (isOneOf(MVP_AREAS, item.place.area)) seen.add(item.place.area);
+    }
+    return Array.from(seen);
+  })();
 
   // 상권을 바꿔도 고른 장소는 유지한다
   useEffect(() => setStatus('idle'), [area]);
@@ -135,9 +145,19 @@ function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => voi
   else if (q.status === 'error') list = <ErrorState kind={q.kind} onRetry={q.retry} />;
   else if (q.data.items.length === 0)
     list = (
-      <div className="flex flex-col items-start gap-3 rounded-3xl border border-line bg-surface px-5 py-6 md:px-6">
-        <p className="text-base text-ink">{T.NO_SEED_PLACES}</p>
-        <LinkButton href="/friends">{T.INVITE_FRIENDS}</LinkButton>
+      <div className="soft-card flex flex-col items-start gap-[var(--spacing-03)] rounded-[var(--radius-panel)] px-[var(--spacing-05)] py-[var(--spacing-06)]">
+        <p className="text-sm font-bold text-ink">{T.NO_SEED_PLACES}</p>
+        <p className="text-xs font-medium leading-[1.45] text-ink-muted">
+          처음으로 등록한 맛집의 동네가 자동으로 추가돼요. 먼저 다녀온 맛집을 기록하거나 친구를 초대해 보세요.
+        </p>
+        <div className="flex flex-wrap gap-[var(--spacing-02)] pt-1">
+          <LinkButton href="/home" variant="primary" className="min-h-10 px-4 text-xs">
+            MY로 가기
+          </LinkButton>
+          <LinkButton href="/friends" variant="secondary" className="min-h-10 px-4 text-xs">
+            {T.INVITE_FRIENDS}
+          </LinkButton>
+        </div>
       </div>
     );
   else
@@ -203,17 +223,19 @@ function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => voi
               <span className="text-xs font-medium text-ink-muted">공유된 장소 {q.data.items.length}곳</span>
             ) : null}
           </div>
-          {area === 'all' ? (
+          {area === 'all' && registeredAreas.length > 0 ? (
             <button
               type="button"
-              onClick={() => onArea('suwon_ingye')}
+              onClick={() => onArea(registeredAreas[0])}
               className="shrink-0 cursor-pointer whitespace-nowrap text-xs font-semibold text-ink-muted underline underline-offset-2 hover:text-brand"
             >
               동네별로 보기
             </button>
           ) : null}
         </div>
-        {area !== 'all' ? <AreaChips value={area} onChange={(a) => onArea(a)} /> : null}
+        {area !== 'all' && registeredAreas.length > 0 ? (
+          <AreaChips value={area} onChange={(a) => onArea(a)} allowedAreas={registeredAreas} />
+        ) : null}
       </div>
       {list}
       <div className="flex flex-col gap-[var(--spacing-04)] rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-05)]">

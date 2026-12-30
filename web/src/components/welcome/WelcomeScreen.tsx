@@ -3,6 +3,7 @@
 // 가입 단계에서 위치·연락처 권한을 요청하지 않는다(REQ-06 AC-4). [ 시작하기 ] → dev 로그인 또는 온보딩 다음 단계.
 // 모바일 단독(max-w-[480px]) · IBM Carbon 토큰($spacing-01~$spacing-13) & 반경 토큰 통일.
 import Link from 'next/link';
+import { BottomTabs } from '@/components/layout/BottomTabs';
 import { LinkButton } from '@/components/ui/Button';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { SketchCamera, SketchLogin, SketchRepeat, SketchShare } from '@/components/ui/SketchIcons';
@@ -28,6 +29,7 @@ export function WelcomeScreen({
   userImage = null,
   ctaHref,
   ctaLabel = T.START,
+  showBottomNav = true,
 }: {
   next?: string | null;
   isLoggedIn?: boolean;
@@ -35,6 +37,7 @@ export function WelcomeScreen({
   userImage?: string | null;
   ctaHref?: string;
   ctaLabel?: string;
+  showBottomNav?: boolean;
 }) {
   const defaultHref = isLoggedIn ? (next ?? '/home') : next ? `/login?next=${encodeURIComponent(next)}` : '/login';
   const href = ctaHref ?? defaultHref;
@@ -177,12 +180,17 @@ export function WelcomeScreen({
 
       <section
         id="how"
-        className="relative z-10 px-[var(--spacing-05)] pb-[calc(var(--spacing-08)+env(safe-area-inset-bottom))]"
+        className={`relative z-10 px-[var(--spacing-05)] ${
+          showBottomNav
+            ? 'pb-[calc(var(--spacing-10)+var(--spacing-06)+env(safe-area-inset-bottom))]'
+            : 'pb-[calc(var(--spacing-08)+env(safe-area-inset-bottom))]'
+        }`}
       >
         <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-04)]">
           <HowItWorksInteractive ctaHref={href} />
         </div>
       </section>
+      {showBottomNav ? <BottomTabs active="welcome" /> : null}
     </div>
   );
 }

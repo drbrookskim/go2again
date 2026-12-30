@@ -156,7 +156,7 @@ afterEach(() => {
 });
 
 describe('MobileHomeView', () => {
-  test('상단 계정 아이콘(/me)과 전체 탭 3열 원형 가게 그리드 렌더링', async () => {
+  test('상단 계정 아이콘(/me)과 전체 탭 기본 리스트 렌더링', async () => {
     render(
       <MobileHomeView
         userName="민수"
@@ -171,7 +171,7 @@ describe('MobileHomeView', () => {
     expect(screen.getByText('민수')).toBeTruthy();
 
     const list = await screen.findByRole('list', { name: '전체 가게 목록' });
-    expect(list.className).toContain('grid-cols-2');
+    expect(list.className).toContain('divide-y');
     expect(within(list).getByRole('link', { name: '성수 골목국수' }).getAttribute('href')).toBe('/places/p1');
     expect(within(list).getByRole('link', { name: '연남 모퉁이커피' })).toBeTruthy();
     expect(within(list).getByRole('link', { name: '을지로 연탄돼지' })).toBeTruthy();
@@ -199,7 +199,7 @@ describe('MobileHomeView', () => {
     expect(screen.getByRole('link', { name: '장소 넣기' }).getAttribute('href')).toBe('/records/collections/cl_2');
   });
 
-  test('우측 상단 보기 전환 버튼으로 카드형↔리스트형을 전환한다', async () => {
+  test('우측 상단 보기 전환 버튼으로 리스트형↔카드형을 전환한다', async () => {
     window.localStorage.clear();
     render(
       <MobileHomeView
@@ -211,13 +211,13 @@ describe('MobileHomeView', () => {
     );
 
     const list = await screen.findByRole('list', { name: '전체 가게 목록' });
-    expect(list.className).toContain('grid-cols-2');
+    expect(list.className).toContain('divide-y');
 
-    const listBtn = screen.getByRole('button', { name: '리스트 보기' });
-    fireEvent.click(listBtn);
-    expect(listBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('list', { name: '전체 가게 목록' }).className).toContain('divide-y');
-    expect(window.localStorage.getItem('dg_my_view_mode')).toBe('list');
+    const cardBtn = screen.getByRole('button', { name: '카드 보기' });
+    fireEvent.click(cardBtn);
+    expect(cardBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('list', { name: '전체 가게 목록' }).className).toContain('grid-cols-2');
+    expect(window.localStorage.getItem('dg_my_view_mode')).toBe('grid');
   });
 
   test('+ 버튼으로 새 카테고리 추가 후 즉시 해당 탭으로 전환', async () => {

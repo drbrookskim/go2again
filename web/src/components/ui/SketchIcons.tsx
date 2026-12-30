@@ -212,3 +212,13 @@ export function SketchLogin({ size = 18, className, ...rest }: IconProps) {
     </svg>
   );
 }
+
+/** MY 맛집 북마크 스케치 아이콘 (손그림 리본 북마크) */
+export function SketchBookmark({ size = 20, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M6.2 4.6c0-.8.6-1.4 1.4-1.4h8.8c.8 0 1.4.6 1.4 1.4v15.8l-5.8-3.8-5.8 3.8V4.6Z" />
+      <path d="M12 7.8v4.2M9.9 9.9h4.2" />
+    </svg>
+  );
+}

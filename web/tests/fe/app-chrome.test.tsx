@@ -60,12 +60,12 @@ describe('경로 규칙', () => {
 });
 
 describe('AppShell', () => {
-  test('WF 0-1: 하단 탭(처음·MY·기록·친구·설정), 현재 탭 aria-current', () => {
+  test('WF 0-1: 하단 탭(홈·MY·기록·친구·설정), 현재 탭 aria-current', () => {
     pathname = '/records';
     render(<AppShell>본문</AppShell>);
     const links = screen.getByRole('navigation').querySelectorAll('a');
-    expect([...links].map((a) => a.textContent)).toEqual(['처음', 'MY', '기록', '친구', '설정']);
-    expect(screen.getByRole('link', { name: '첫 페이지로 이동' }).getAttribute('href')).toBe('/');
+    expect([...links].map((a) => a.textContent)).toEqual(['홈', 'MY', '기록', '친구', '설정']);
+    expect(screen.getByRole('link', { name: '홈으로 이동' }).getAttribute('href')).toBe('/');
     // 모바일·태블릿에서도 탭 라벨이 sr-only로 숨겨지지 않아야 한다
     for (const a of links) {
       expect(a.querySelector('span')?.className ?? '').not.toContain('sr-only');

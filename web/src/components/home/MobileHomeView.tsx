@@ -294,7 +294,7 @@ export function MobileHomeView({
   const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
   const [creating, setCreating] = useState(false);
   const [createdVersion, setCreatedVersion] = useState(0);
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {

@@ -19,6 +19,7 @@ export default async function OnboardingPage({
       isLoggedIn={Boolean(user)}
       userName={user?.name ?? null}
       userImage={user?.image ?? null}
+      showBottomNav={false}
     />
   );
 }
