@@ -30,7 +30,7 @@ const SAMPLE_GRAPH: OntologyGraph = {
         myTagged: true,
         myPlanned: false,
         friendTaggers: [],
-        myMemo: null,
+        myMemo: '동치미 국물이 끝내줘요',
         totalTaggers: 2,
         totalVisits: 5,
         nextGoToScore: 0,
@@ -217,6 +217,7 @@ describe('MobileHomeView', () => {
     fireEvent.click(cardBtn);
     expect(cardBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('list', { name: '전체 가게 목록' }).className).toContain('grid-cols-2');
+    expect(screen.getByText('동치미 국물이 끝내줘요')).toBeTruthy();
     expect(window.localStorage.getItem('dg_my_view_mode')).toBe('grid');
   });
 

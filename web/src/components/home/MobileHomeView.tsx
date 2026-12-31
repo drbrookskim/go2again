@@ -28,6 +28,7 @@ type CirclePlace = {
   areaLabel: string | null;
   highlighted: boolean;
   tierLabel: string | null;
+  memo: string | null;
 };
 
 const TIER_ORDER: Record<PlaceTier, number> = {
@@ -53,6 +54,7 @@ function circlePlacesFromGraph(graph: OntologyGraph | null): CirclePlace[] {
     areaLabel: p.props.areaLabel || null,
     highlighted: p.props.tier === 'shared' || p.props.tier === 'hub',
     tierLabel: p.props.tier === 'hub' ? '공동 허브' : p.props.tier === 'shared' ? '공동 맛집' : null,
+    memo: p.props.myMemo?.trim() || null,
   }));
 }
 
@@ -60,10 +62,12 @@ function CollectionPlacesGrid({
   collectionId,
   collectionName,
   viewMode,
+  memoByPlaceId,
 }: {
   collectionId: string;
   collectionName: string;
   viewMode: ViewMode;
+  memoByPlaceId: Map<string, string>;
 }) {
   const q = useApiQuery<CollectionDetailResult>(
     `/api/collections/${encodeURIComponent(collectionId)}`,
@@ -91,6 +95,7 @@ function CollectionPlacesGrid({
     areaLabel: item.place.area === 'outside' ? null : AREA_LABELS[item.place.area],
     highlighted: item.visitCount >= 2,
     tierLabel: item.visitCount >= 2 ? '단골' : null,
+    memo: memoByPlaceId.get(item.place.placeId) ?? null,
   }));
 
   if (items.length === 0) {
@@ -256,7 +261,7 @@ function PlaceBubbleGrid({
                 ) : null}
               </span>
 
-              {/* 하단: 상호명(어절 단위 최대 2줄) + 동네·지점 */}
+              {/* 하단: 상호명(어절 단위 최대 2줄) + 동네·지점 + 한줄 메모 */}
               <span aria-hidden="true" className="flex min-w-0 flex-col gap-[var(--spacing-01)]">
                 <span className="line-clamp-2 break-keep text-[14px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
                   {displayName}
@@ -264,6 +269,11 @@ function PlaceBubbleGrid({
                 {subMeta ? (
                   <span className="truncate text-[11px] font-medium leading-[1.35] text-ink-muted">
                     {subMeta}
+                  </span>
+                ) : null}
+                {place.memo ? (
+                  <span className="mt-[var(--spacing-02)] truncate border-t border-line/50 pt-[var(--spacing-02)] text-[11px] font-medium leading-[1.35] text-ink/85">
+                    {place.memo}
                   </span>
                 ) : null}
               </span>
@@ -331,6 +341,13 @@ export function MobileHomeView({
     [collectionsQuery],
   );
   const allPlaces = useMemo(() => circlePlacesFromGraph(graph), [graph]);
+  const memoByPlaceId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of allPlaces) {
+      if (p.memo) map.set(p.placeId, p.memo);
+    }
+    return map;
+  }, [allPlaces]);
 
   // 장소들의 세부 카테고리(예: 해장국, 찌개·전골, 포장마차, 호프·주점 등)를 자동 폴더 탭으로 추출
   const autoCategories = useMemo(() => {
@@ -585,6 +602,7 @@ export function MobileHomeView({
               collectionId={activeCollection.collectionId}
               collectionName={activeCollection.name}
               viewMode={viewMode}
+              memoByPlaceId={memoByPlaceId}
             />
           ) : (
             <div className="p-[var(--spacing-05)]">
