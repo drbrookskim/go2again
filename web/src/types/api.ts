@@ -299,9 +299,16 @@ export type PlaceDetailResult = {
   friendRecords: FriendVisit[];
   myRecord: VisitLine | null;
   myLatestVisit?: MyLatestVisit | null;
+  /** 이 장소에 적용된 내 공유 범위(장소별 설정이 없으면 계정 기본 공개 범위) */
+  myVisibility?: Visibility;
   saved: boolean;
   needsCheck: boolean;
   externalRating: ExternalRating | null;
+};
+
+export type PlaceVisibilityResult = {
+  placeId: string;
+  visibility: Visibility;
 };
 
 export type SaveRequest = { placeId: string; source: SaveSource };

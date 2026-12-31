@@ -14,9 +14,9 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { formatPlaceRegion } from '@/domain/format';
 import { formatMonthDayKst } from '@/domain/time';
 import type { OntologyGraph, PlaceMemoEntry, PlaceNode, PlaceTier } from '@/domain/ontology';
-import type { ApiFailureKind } from '@/lib/fetch-api';
+import { apiFetch, type ApiFailureKind } from '@/lib/fetch-api';
 import { useApiQuery } from '@/lib/use-api-query';
-import type { CollectionDetailResult, CollectionsResult } from '@/types/api';
+import type { CollectionDetailResult, CollectionsResult, MemoResult } from '@/types/api';
 
 const ALL_TAB = '__all__';
 const AUTO_CAT_PREFIX = 'cat:';
@@ -422,6 +422,50 @@ export function MobileHomeView({
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [memoSheetPlace, setMemoSheetPlace] = useState<CirclePlace | null>(null);
+  const [sheetMemoDraft, setSheetMemoDraft] = useState('');
+  const [sheetMemoSaving, setSheetMemoSaving] = useState(false);
+  const [sheetMemoError, setSheetMemoError] = useState<string | null>(null);
+
+  function openMemoSheet(place: CirclePlace) {
+    const mine = place.memos.find((m) => m.isMe);
+    setSheetMemoDraft(mine?.memo ?? '');
+    setSheetMemoError(null);
+    setMemoSheetPlace(place);
+  }
+
+  async function submitSheetMemo(e: React.FormEvent) {
+    e.preventDefault();
+    if (!memoSheetPlace || sheetMemoSaving) return;
+    const trimmed = sheetMemoDraft.trim();
+    if (!trimmed) return;
+    setSheetMemoSaving(true);
+    setSheetMemoError(null);
+    const r = await apiFetch<MemoResult>(
+      `/api/places/${encodeURIComponent(memoSheetPlace.placeId)}/memo`,
+      { method: 'POST', body: { memo: trimmed } },
+    );
+    setSheetMemoSaving(false);
+    if (!r.ok) {
+      setSheetMemoError('메모를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    const savedMemo = r.data.memo ?? trimmed;
+    const nowIso = new Date().toISOString();
+    setMemoSheetPlace((prev) => {
+      if (!prev) return null;
+      const others = prev.memos.filter((m) => !m.isMe);
+      const nextEntry: PlaceMemoEntry = {
+        userId: 'me',
+        userName: trimmedName || '나',
+        ...(userImage ? { userImage } : {}),
+        isMe: true,
+        memo: savedMemo,
+        updatedAt: nowIso,
+      };
+      return { ...prev, memos: [nextEntry, ...others] };
+    });
+    window.dispatchEvent(new CustomEvent('dg:checkin-recorded'));
+  }
 
   useEffect(() => {
     try {
@@ -707,7 +751,7 @@ export function MobileHomeView({
                 ariaLabel={activeCategory ? `${activeCategory} 가게 목록` : '전체 가게 목록'}
                 viewMode={viewMode}
                 userImage={userImage}
-                onOpenMemos={(place) => setMemoSheetPlace(place)}
+                onOpenMemos={(place) => openMemoSheet(place)}
               />
             )
           ) : activeCollection ? (
@@ -718,7 +762,7 @@ export function MobileHomeView({
               viewMode={viewMode}
               memosByPlaceId={memosByPlaceId}
               userImage={userImage}
-              onOpenMemos={(place) => setMemoSheetPlace(place)}
+              onOpenMemos={(place) => openMemoSheet(place)}
             />
           ) : (
             <div className="p-[var(--spacing-05)]">
@@ -783,7 +827,29 @@ export function MobileHomeView({
               </li>
             ))}
           </ul>
-          <div className="mt-[var(--spacing-04)] flex items-center gap-[var(--spacing-02)]">
+          <form onSubmit={(e) => void submitSheetMemo(e)} className="mt-[var(--spacing-04)] flex flex-col gap-[var(--spacing-02)]">
+            <div className="flex items-center gap-[var(--spacing-02)]">
+              <input
+                type="text"
+                maxLength={40}
+                value={sheetMemoDraft}
+                onChange={(e) => setSheetMemoDraft(e.target.value)}
+                aria-label="내 한 줄 메모 입력"
+                placeholder="내 한 줄 메모 추가 (최대 40자)"
+                className="min-h-10 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2/50 px-3 text-xs font-medium text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                className="min-h-10 shrink-0 px-4 text-xs"
+                disabled={sheetMemoSaving || !sheetMemoDraft.trim()}
+              >
+                {sheetMemoSaving ? '저장 중…' : memoSheetPlace.memos.some((m) => m.isMe) ? '수정' : '추가'}
+              </Button>
+            </div>
+            {sheetMemoError ? <p className="text-xs text-accent">{sheetMemoError}</p> : null}
+          </form>
+          <div className="mt-[var(--spacing-03)] flex items-center gap-[var(--spacing-02)]">
             <LinkButton
               href={`/places/${encodeURIComponent(memoSheetPlace.placeId)}`}
               variant="secondary"
@@ -793,7 +859,7 @@ export function MobileHomeView({
             </LinkButton>
             <Button
               type="button"
-              variant="primary"
+              variant="secondary"
               className="min-h-10 px-5 text-xs"
               onClick={() => setMemoSheetPlace(null)}
             >

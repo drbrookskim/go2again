@@ -10,14 +10,27 @@ import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
-import { SketchFlag, SketchFriends, SketchPin } from '@/components/ui/SketchIcons';
+import { SketchFlag, SketchFriends, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
 import { formatFriendVisitLine, formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
 import { useApiQuery } from '@/lib/use-api-query';
-import type { MemoResult, PlaceDetail, PlaceDetailResult, ReportResult } from '@/types/api';
+import type {
+  MemoResult,
+  PlaceDetail,
+  PlaceDetailResult,
+  PlaceVisibilityResult,
+  ReportResult,
+  Visibility,
+} from '@/types/api';
 import * as T from '@/components/home/copy';
 import { ExternalMapButtons } from './ExternalMapButtons';
 import { SaveButton } from './SaveButton';
+
+const PLACE_VISIBILITY_OPTIONS: ReadonlyArray<{ value: Visibility; label: string; toast: string }> = [
+  { value: 'private', label: '나만 보기', toast: '이 장소는 나만 볼 수 있어요' },
+  { value: 'friends', label: '친구 공개', toast: '이 장소를 맞팔 친구에게 공개해요' },
+  { value: 'link', label: '링크 공개', toast: '이 장소를 링크 공개로 설정했어요' },
+];
 
 function subtitle(p: PlaceDetail): string {
   const region = formatPlaceRegion(p.area, p.address);
@@ -32,20 +45,48 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
   const { retry } = q;
   const [memoDraft, setMemoDraft] = useState('');
   const [savingMemo, setSavingMemo] = useState(false);
+  const [savingVisibility, setSavingVisibility] = useState(false);
 
   const serverMemo = q.status === 'success' ? (q.data.myLatestVisit?.memo ?? '') : '';
   useEffect(() => {
     setMemoDraft(serverMemo);
   }, [serverMemo]);
 
+  async function changeVisibility(next: Visibility) {
+    if (q.status !== 'success' || savingVisibility) return;
+    const prev = q.data.myVisibility ?? 'friends';
+    if (prev === next) return;
+    setSavingVisibility(true);
+    q.setData((d) => ({ ...d, myVisibility: next }));
+    const r = await apiFetch<PlaceVisibilityResult>(`/api/places/${encodeURIComponent(placeId)}/visibility`, {
+      method: 'PATCH',
+      body: { visibility: next },
+    });
+    setSavingVisibility(false);
+    if (!r.ok) {
+      q.setData((d) => ({ ...d, myVisibility: prev }));
+      showToast(queryErrorMessage(r.kind));
+      return;
+    }
+    q.setData((d) => ({ ...d, myVisibility: r.data.visibility }));
+    const opt = PLACE_VISIBILITY_OPTIONS.find((o) => o.value === r.data.visibility);
+    if (opt) showToast(opt.toast);
+  }
+
   async function saveMemo() {
-    if (q.status !== 'success' || !q.data.myLatestVisit || savingMemo) return;
-    setSavingMemo(true);
+    if (q.status !== 'success' || savingMemo) return;
     const trimmed = memoDraft.trim();
-    const r = await apiFetch<MemoResult>(
-      `/api/visits/${encodeURIComponent(q.data.myLatestVisit.visitId)}/memo`,
-      { method: 'PATCH', body: { memo: trimmed } },
-    );
+    if (!q.data.myLatestVisit && !trimmed) return;
+    setSavingMemo(true);
+    const r = q.data.myLatestVisit
+      ? await apiFetch<MemoResult>(
+          `/api/visits/${encodeURIComponent(q.data.myLatestVisit.visitId)}/memo`,
+          { method: 'PATCH', body: { memo: trimmed } },
+        )
+      : await apiFetch<MemoResult>(`/api/places/${encodeURIComponent(placeId)}/memo`, {
+          method: 'POST',
+          body: { memo: trimmed },
+        });
     setSavingMemo(false);
     if (!r.ok) {
       showToast(queryErrorMessage(r.kind));
@@ -53,8 +94,9 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     }
     q.setData((d) => ({
       ...d,
-      myLatestVisit: d.myLatestVisit ? { ...d.myLatestVisit, memo: r.data.memo } : null,
+      myLatestVisit: { visitId: r.data.visitId, memo: r.data.memo },
     }));
+    window.dispatchEvent(new CustomEvent('dg:checkin-recorded'));
     showToast(r.data.memo ? '한줄 메모를 저장했어요' : '한줄 메모를 지웠어요');
   }
 
@@ -113,7 +155,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     );
   }
 
-  const { place, friendRecords, myRecord, myLatestVisit, saved, needsCheck, externalRating } = q.data;
+  const { place, friendRecords, myRecord, myLatestVisit, myVisibility = 'friends', saved, needsCheck, externalRating } = q.data;
   const hasPlaceInfo = Boolean(place.address || place.phone);
   return (
     <section className="px-[var(--spacing-05)] pt-[var(--spacing-03)]">
@@ -216,6 +258,38 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
         ) : null}
       </div>
 
+      <div className="border-t border-warm-border px-[var(--spacing-05)] py-[var(--spacing-04)]">
+        <div className="flex items-center justify-between gap-[var(--spacing-03)]">
+          <span className="flex items-center gap-1.5 text-sm font-bold text-ink">
+            <SketchShield size={15} className="text-brand" />
+            공유 범위
+          </span>
+          <div
+            role="group"
+            aria-label="이 장소 공유 범위"
+            className="soft-seg inline-flex shrink-0 items-center gap-0.5 rounded-full p-0.5"
+          >
+            {PLACE_VISIBILITY_OPTIONS.map((opt) => {
+              const active = myVisibility === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={savingVisibility}
+                  onClick={() => void changeVisibility(opt.value)}
+                  className={`min-h-8 cursor-pointer whitespace-nowrap rounded-full px-2.5 text-[11px] transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 ${
+                    active ? 'soft-seg-active font-bold' : 'font-semibold text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-col gap-3 border-t border-warm-border px-4 py-4">
         <div>
           <SaveButton
@@ -243,46 +317,48 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
       </div>
       </div>
 
-      {myLatestVisit ? (
-        <div className="soft-card mt-[var(--spacing-04)] rounded-[var(--radius-panel)] p-[var(--spacing-05)]">
-          <div className="flex items-center justify-between gap-[var(--spacing-02)]">
-            <label htmlFor="place-detail-memo" className="text-sm font-bold text-ink">
-              내 한줄 메모
-            </label>
-            <span className="font-mono text-[11px] font-medium tabular-nums text-ink-muted">
-              {memoDraft.length} / 40
-            </span>
-          </div>
-          <p className="mt-1 text-[12px] font-medium text-ink-muted">
-            나만 보는 기록이에요. 대표 메뉴·좌석 팁 등을 남겨 보세요.
-          </p>
-          <div className="mt-[var(--spacing-03)] flex items-center gap-[var(--spacing-02)]">
-            <input
-              id="place-detail-memo"
-              type="text"
-              maxLength={40}
-              value={memoDraft}
-              onChange={(e) => setMemoDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  void saveMemo();
-                }
-              }}
-              placeholder="예: 국물 진함, 24시간이라 해장 최고"
-              className="min-h-10 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2/50 px-3 text-xs font-medium text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-            />
-            <button
-              type="button"
-              disabled={savingMemo || memoDraft.trim() === (myLatestVisit.memo ?? '')}
-              onClick={() => void saveMemo()}
-              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full bg-brand px-4 text-xs font-bold text-brand-ink transition hover:bg-brand-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              {savingMemo ? '저장 중…' : '저장'}
-            </button>
-          </div>
+      <div className="soft-card mt-[var(--spacing-04)] rounded-[var(--radius-panel)] p-[var(--spacing-05)]">
+        <div className="flex items-center justify-between gap-[var(--spacing-02)]">
+          <label htmlFor="place-detail-memo" className="text-sm font-bold text-ink">
+            내 한줄 메모
+          </label>
+          <span className="font-mono text-[11px] font-medium tabular-nums text-ink-muted">
+            {memoDraft.length} / 40
+          </span>
         </div>
-      ) : null}
+        <p className="mt-1 text-[12px] font-medium text-ink-muted">
+          대표 메뉴·좌석 팁 등 한 줄 메모를 남기면 친구들과 함께 볼 수 있어요.
+        </p>
+        <div className="mt-[var(--spacing-03)] flex items-center gap-[var(--spacing-02)]">
+          <input
+            id="place-detail-memo"
+            type="text"
+            maxLength={40}
+            value={memoDraft}
+            onChange={(e) => setMemoDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void saveMemo();
+              }
+            }}
+            placeholder="예: 국물 진함, 24시간이라 해장 최고"
+            className="min-h-10 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface-2/50 px-3 text-xs font-medium text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+          />
+          <button
+            type="button"
+            disabled={
+              savingMemo ||
+              memoDraft.trim() === (myLatestVisit?.memo ?? '') ||
+              (!myLatestVisit && !memoDraft.trim())
+            }
+            onClick={() => void saveMemo()}
+            className="inline-flex min-h-10 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full bg-brand px-4 text-xs font-bold text-brand-ink transition hover:bg-brand-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            {savingMemo ? '저장 중…' : myLatestVisit?.memo ? '수정' : '등록'}
+          </button>
+        </div>
+      </div>
     </section>
   );
 }

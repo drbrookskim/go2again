@@ -12,7 +12,11 @@ import type { FriendMapItem, FriendMapResult } from '@/types/api';
 /** 한 사용자의 '내 맛집'(인증 visitCount ≥ 2) 목록. 친구 지도와 공개 지도가 같이 쓴다 */
 export async function myPlacesOf(ownerId: string, db: Tx = prisma): Promise<FriendMapItem[]> {
   const stats = await db.placeStat.findMany({
-    where: { userId: ownerId, visitCount: { gte: PROMOTION_MIN_VISITS } },
+    where: {
+      userId: ownerId,
+      visitCount: { gte: PROMOTION_MIN_VISITS },
+      OR: [{ visibility: null }, { visibility: { not: 'private' } }],
+    },
     include: { place: true },
   });
   return orderFriendMap(stats.map((s) => ({ s, visitCount: s.visitCount, lastVisitedAt: s.lastVisitedAt, placeId: s.placeId }))).map(

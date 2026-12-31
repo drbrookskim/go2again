@@ -116,6 +116,7 @@ model PlaceStat {
   visitCount    Int       @default(0)            // counted Visit 수. held 제외
   lastVisitedAt DateTime?                        // counted Visit의 최대 occurredAt
   pickedAt      DateTime?                        // '가본 곳 고르기'로 담은 시각
+  visibility    String?                          // 장소별 공개 범위(null이면 User.visibility 기본값 따름)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)

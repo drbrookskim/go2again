@@ -3,13 +3,13 @@ import { ApiFailure } from '@/lib/api-error';
 import { PROMOTION_MIN_VISITS } from '@/domain/constants';
 import { compareFriendVisits } from '@/domain/order';
 import { needsCheck } from '@/domain/report';
-import { isOneOf, MVP_AREAS } from '@/domain/constants';
+import { isOneOf, MVP_AREAS, VISIBILITY } from '@/domain/constants';
 import { fetchGooglePlaceRating } from '@/server/adapters/google-places';
 import { fetchKakaoPlacePhone } from '@/server/adapters/kakao-local';
 import { toPlaceSummary } from '@/server/adapters/place-provider';
 import { prisma } from '@/server/db';
 import { visibleFriendIdsOf } from './friends';
-import type { Area, PlaceDetailResult } from '@/types/api';
+import type { Area, PlaceDetailResult, Visibility } from '@/types/api';
 
 export async function getPlaceDetail(userId: string, placeId: string, db = prisma): Promise<PlaceDetailResult> {
   const place = await db.place.findUnique({ where: { id: placeId } });
@@ -18,10 +18,16 @@ export async function getPlaceDetail(userId: string, placeId: string, db = prism
   const area: Area = isOneOf(MVP_AREAS, place.area) ? place.area : 'outside';
   const kakaoPlaceId = place.provider === 'kakao' ? place.providerPlaceId : null;
   const friendIds = await visibleFriendIdsOf(db, userId);
-  const [friendStats, mine, latestVisit, save, reporters, externalRating, phone] = await Promise.all([
+  const [meUser, friendStats, mine, latestVisit, save, reporters, externalRating, phone] = await Promise.all([
+    db.user.findUnique({ where: { id: userId }, select: { visibility: true } }),
     friendIds.length
       ? db.placeStat.findMany({
-          where: { placeId, userId: { in: friendIds }, visitCount: { gte: PROMOTION_MIN_VISITS } },
+          where: {
+            placeId,
+            userId: { in: friendIds },
+            visitCount: { gte: PROMOTION_MIN_VISITS },
+            OR: [{ visibility: null }, { visibility: { not: 'private' } }],
+          },
           include: { user: { select: { id: true, name: true } } },
         })
       : Promise.resolve([]),
@@ -51,6 +57,9 @@ export async function getPlaceDetail(userId: string, placeId: string, db = prism
     .sort(compareFriendVisits)
     .map((f) => ({ ...f, lastVisitedAt: f.lastVisitedAt ? f.lastVisitedAt.toISOString() : null }));
 
+  const accountVis: Visibility = isOneOf(VISIBILITY, meUser?.visibility) ? meUser.visibility : 'friends';
+  const myVisibility: Visibility = isOneOf(VISIBILITY, mine?.visibility) ? mine.visibility : accountVis;
+
   return {
     place: {
       ...toPlaceSummary(place),
@@ -66,6 +75,7 @@ export async function getPlaceDetail(userId: string, placeId: string, db = prism
         ? { visitCount: mine.visitCount, lastVisitedAt: mine.lastVisitedAt ? mine.lastVisitedAt.toISOString() : null }
         : null,
     myLatestVisit: latestVisit ? { visitId: latestVisit.id, memo: latestVisit.memo } : null,
+    myVisibility,
     saved: !!save && save.removedAt === null,
     needsCheck: needsCheck(reporters), // Report는 (userId, placeId) 유니크라 행 수 = 서로 다른 신고자 수
     externalRating,

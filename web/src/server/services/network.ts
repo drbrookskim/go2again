@@ -100,32 +100,42 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
 
   const networkUserIds = [userId, ...friendUsers.map((u) => u.id)];
 
-  const visits = await db.visit.findMany({
-    where: {
-      userId: { in: networkUserIds },
-      status: { not: 'held' },
-    },
-    select: {
-      userId: true,
-      placeId: true,
-      status: true,
-      occurredAt: true,
-      memo: true,
-      place: {
-        select: {
-          id: true,
-          name: true,
-          area: true,
-          category: true,
-          lat: true,
-          lng: true,
-          address: true,
+  const visibleFriendIds = friendUsers.map((u) => u.id);
+  const [visits, privateFriendStats] = await Promise.all([
+    db.visit.findMany({
+      where: {
+        userId: { in: networkUserIds },
+        status: { not: 'held' },
+      },
+      select: {
+        userId: true,
+        placeId: true,
+        status: true,
+        occurredAt: true,
+        memo: true,
+        place: {
+          select: {
+            id: true,
+            name: true,
+            area: true,
+            category: true,
+            lat: true,
+            lng: true,
+            address: true,
+          },
         },
       },
-    },
-    orderBy: { occurredAt: 'desc' },
-    take: 400,
-  });
+      orderBy: { occurredAt: 'desc' },
+      take: 400,
+    }),
+    visibleFriendIds.length
+      ? db.placeStat.findMany({
+          where: { userId: { in: visibleFriendIds }, visibility: 'private' },
+          select: { userId: true, placeId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const privateFriendPlaceKeys = new Set(privateFriendStats.map((s) => `${s.userId}:${s.placeId}`));
 
   const placeMap = new Map<string, RawPlaceInput>();
   const registerPlace = (p: {
@@ -152,6 +162,7 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
   // (userId, placeId)별 태깅 집계
   const tagMap = new Map<string, RawTagInput>();
   for (const v of visits) {
+    if (v.userId !== userId && privateFriendPlaceKeys.has(`${v.userId}:${v.placeId}`)) continue;
     registerPlace(v.place);
     const key = `${v.userId}:${v.placeId}`;
     const isCounted = v.status === 'counted';
