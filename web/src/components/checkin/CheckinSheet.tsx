@@ -8,11 +8,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { SketchLog, SketchPin, SketchReceipt } from '@/components/ui/SketchIcons';
-import { AREA_LABELS, isOneOf, MVP_AREAS, VISIBLE_MVP_AREAS } from '@/domain/constants';
+import { AREA_LABELS } from '@/domain/constants';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { NETWORK_ERROR_MESSAGE, RETRY_LABEL, queryErrorMessage } from '@/components/states/ErrorState';
 import { ReceiptCamera, RECEIPT_GUIDE, type CapturedReceipt } from './ReceiptCamera';
-import { MiniMapPicker } from './MiniMapPicker';
 import * as T from './copy';
 import { apiFetch, type ApiFailureKind } from '@/lib/fetch-api';
 import { getPositionOnce } from '@/lib/geolocation';
@@ -501,8 +500,6 @@ function PlaceSearch({
   );
 }
 
-const MANUAL_CATEGORIES = ['한식', '카페', '고기', '베이커리', '일식', '양식', '중식', '주점', '기타'] as const;
-
 type ExternalPlaceCandidate = {
   osmId: string;
   name: string;
@@ -515,7 +512,7 @@ type ExternalPlaceCandidate = {
   providerPlaceId?: string;
 };
 
-type ManualSearchScope = 'all' | 'area' | 'nearby';
+type ManualSearchScope = 'all' | 'nearby';
 
 type ManualSearchResponse = PlaceSearchResult & {
   external?: ExternalPlaceCandidate[];
@@ -525,15 +522,6 @@ type ManualSearchResponse = PlaceSearchResult & {
 };
 
 const INITIAL_VISIBLE_EXTERNAL = 8;
-
-function readInitialManualArea(): Area {
-  try {
-    const v = window.localStorage.getItem('dg_last_area');
-    return isOneOf(VISIBLE_MVP_AREAS, v) ? v : 'suwon';
-  } catch {
-    return 'suwon';
-  }
-}
 
 function ManualCheckin({
   entryPoint,
@@ -551,12 +539,10 @@ function ManualCheckin({
   onError: () => void;
 }) {
   const [name, setName] = useState('');
-  const [area, setArea] = useState<Area>('suwon');
   const [scope, setScope] = useState<ManualSearchScope>('all');
   const [nearbyCoords, setNearbyCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [category, setCategory] = useState<string>('한식');
   const [matches, setMatches] = useState<PlaceSummary[]>([]);
   const [externalMatches, setExternalMatches] = useState<ExternalPlaceCandidate[]>([]);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EXTERNAL);
@@ -567,17 +553,10 @@ function ManualCheckin({
   const [searchError, setSearchError] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchedOnce, setSearchedOnce] = useState(false);
-  const [showMapPicker, setShowMapPicker] = useState(false);
-  const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const searchSeq = useRef(0);
-
-  useEffect(() => {
-    setArea(readInitialManualArea());
-  }, []);
 
   async function runSearch(
     rawTerm: string,
-    targetArea: Area,
     targetScope: ManualSearchScope,
     targetCoords: { lat: number; lng: number } | null,
     targetPage = 1,
@@ -602,7 +581,6 @@ function ManualCheckin({
       setPage(1);
     }
     const params = new URLSearchParams({ q: term, scope: targetScope, page: String(targetPage) });
-    if (targetScope === 'area' && isOneOf(MVP_AREAS, targetArea)) params.set('area', targetArea);
     if (targetScope === 'nearby' && targetCoords) {
       params.set('lat', String(targetCoords.lat));
       params.set('lng', String(targetCoords.lng));
@@ -678,7 +656,7 @@ function ManualCheckin({
       return;
     }
     if (hasMoreRemote && !loadingMore) {
-      void runSearch(name, area, scope, nearbyCoords, page + 1, true);
+      void runSearch(name, scope, nearbyCoords, page + 1, true);
     }
   }
 
@@ -693,11 +671,11 @@ function ManualCheckin({
       return;
     }
     const timer = setTimeout(() => {
-      void runSearch(term, area, scope, nearbyCoords, 1, false);
+      void runSearch(term, scope, nearbyCoords, 1, false);
     }, 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, area, scope, nearbyCoords]);
+  }, [name, scope, nearbyCoords]);
 
   async function submitExisting(p: PlaceSummary) {
     if (disabled) return;
@@ -744,9 +722,8 @@ function ManualCheckin({
       method: 'POST',
       body: {
         name: trimmed,
-        area,
-        category,
-        ...(pickedCoords ? { lat: pickedCoords.lat, lng: pickedCoords.lng } : {}),
+        area: 'outside',
+        category: '기타',
         tapCount: tapCount + 1,
         entryPoint,
       },
@@ -777,7 +754,7 @@ function ManualCheckin({
             variant="secondary"
             className="shrink-0 px-3.5"
             disabled={disabled || !name.trim() || searching}
-            onClick={() => void runSearch(name, area, scope, nearbyCoords, 1, false)}
+            onClick={() => void runSearch(name, scope, nearbyCoords, 1, false)}
           >
             검색
           </Button>
@@ -786,7 +763,6 @@ function ManualCheckin({
           {(
             [
               { key: 'all', label: '전국 검색' },
-              { key: 'area', label: isOneOf(MVP_AREAS, area) ? AREA_LABELS[area] : '선택 지역' },
               { key: 'nearby', label: locating ? '위치 확인 중…' : '내 주변' },
             ] as const
           ).map((opt) => {
@@ -821,7 +797,7 @@ function ManualCheckin({
             variant="secondary"
             className="min-h-8 shrink-0 px-2.5 text-xs"
             disabled={disabled || !name.trim()}
-            onClick={() => void runSearch(name, area, scope, nearbyCoords, 1, false)}
+            onClick={() => void runSearch(name, scope, nearbyCoords, 1, false)}
           >
             다시 시도
           </Button>
@@ -882,7 +858,7 @@ function ManualCheckin({
       {!searching && !searchError && searchedOnce && name.trim() && matches.length === 0 && externalMatches.length === 0 ? (
         <div className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
           <p className="text-xs text-ink-muted">
-            검색 결과가 없어요. 아래에서 지역·분류를 고르고 직접 등록할 수 있어요.
+            검색 결과가 없어요. 아래 버튼으로 직접 입력해 기록할 수 있어요.
           </p>
           {scope !== 'all' ? (
             <button
@@ -892,73 +868,6 @@ function ManualCheckin({
             >
               전국으로 다시 찾기
             </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="manual-area" className="text-xs font-semibold text-ink-muted">
-            지역
-          </label>
-          <select
-            id="manual-area"
-            value={area}
-            onChange={(e) => {
-              setArea(e.target.value as Area);
-              setPickedCoords(null);
-            }}
-            className="min-h-10 rounded-xl border border-line bg-canvas px-2.5 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            {VISIBLE_MVP_AREAS.filter((a) => a !== 'suwon_all').map((a) => (
-              <option key={a} value={a}>
-                {AREA_LABELS[a]}
-              </option>
-            ))}
-            <option value="outside">그 외 지역</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="manual-category" className="text-xs font-semibold text-ink-muted">
-            분류
-          </label>
-          <select
-            id="manual-category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="min-h-10 rounded-xl border border-line bg-canvas px-2.5 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            {MANUAL_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {isOneOf(MVP_AREAS, area) ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              className="text-xs font-semibold text-brand underline underline-offset-2"
-              onClick={() => setShowMapPicker((v) => !v)}
-            >
-              {showMapPicker
-                ? '지도 접기'
-                : pickedCoords
-                  ? '지도 위치 다시 찍기'
-                  : '지도에서 위치 직접 찍기 (선택)'}
-            </button>
-            {pickedCoords && !showMapPicker ? (
-              <span className="text-[11px] text-ink-muted">
-                위치 지정됨 ({pickedCoords.lat.toFixed(4)}, {pickedCoords.lng.toFixed(4)})
-              </span>
-            ) : null}
-          </div>
-          {showMapPicker ? (
-            <MiniMapPicker area={area} value={pickedCoords} onChange={setPickedCoords} />
           ) : null}
         </div>
       ) : null}
