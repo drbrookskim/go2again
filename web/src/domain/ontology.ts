@@ -42,6 +42,14 @@ export type PersonNode = {
   };
 };
 
+export type PlaceMemoEntry = {
+  userId: string;
+  userName: string;
+  isMe: boolean;
+  memo: string;
+  updatedAt: string | null;
+};
+
 export type PlaceNode = {
   id: string; // `place:${placeId}`
   kind: 'place';
@@ -69,6 +77,8 @@ export type PlaceNode = {
       memo: string | null;
     }>;
     myMemo: string | null;
+    /** 사용자별 최신 한줄 메모(최신순 정렬: 0번이 가장 마지막에 남긴 사용자의 메모) */
+    memos?: PlaceMemoEntry[];
     totalTaggers: number;
     totalVisits: number;
     nextGoToScore: number; // 친구들이 인정했지만 내가 아직 안 간 집 추천 점수
@@ -174,6 +184,7 @@ export type RawTagInput = {
   verified: boolean;
   lastVisitedAt: string | null;
   memo: string | null;
+  memoUpdatedAt?: string | null;
 };
 
 export type RawPlanInput = {
@@ -356,6 +367,21 @@ export function buildOntologyGraph(input: {
     const cat = pl.category || '기타';
     categoryCountMap.set(cat, (categoryCountMap.get(cat) ?? 0) + 1);
 
+    const memos: PlaceMemoEntry[] = [...(myTag ? [myTag] : []), ...friendTags]
+      .filter((t) => Boolean(t.memo?.trim()))
+      .map((t) => ({
+        userId: t.userId,
+        userName: personById.get(t.userId)?.name ?? (t.userId === meUserId ? '나' : '친구'),
+        isMe: t.userId === meUserId,
+        memo: t.memo!.trim(),
+        updatedAt: t.memoUpdatedAt ?? t.lastVisitedAt ?? null,
+      }))
+      .sort((a, b) => {
+        const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0;
+        const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0;
+        return tb - ta;
+      });
+
     const placeNodeId = `place:${pl.placeId}`;
     nodes.push({
       id: placeNodeId,
@@ -377,6 +403,7 @@ export function buildOntologyGraph(input: {
         myPlanned: !myTag && Boolean(myPlan),
         plannedOrigin: myPlan?.origin,
         myMemo: myTag?.memo ?? null,
+        memos,
         friendTaggers: friendTags.map((ft) => ({
           userId: ft.userId,
           name: personById.get(ft.userId)?.name ?? '친구',

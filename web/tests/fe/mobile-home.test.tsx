@@ -31,6 +31,22 @@ const SAMPLE_GRAPH: OntologyGraph = {
         myPlanned: false,
         friendTaggers: [],
         myMemo: '동치미 국물이 끝내줘요',
+        memos: [
+          {
+            userId: 'usr_jieun',
+            userName: '지은',
+            isMe: false,
+            memo: '웨이팅 있지만 꼭 가야 함',
+            updatedAt: '2026-12-30T10:00:00.000Z',
+          },
+          {
+            userId: 'usr_me',
+            userName: '민수',
+            isMe: true,
+            memo: '동치미 국물이 끝내줘요',
+            updatedAt: '2026-12-28T10:00:00.000Z',
+          },
+        ],
         totalTaggers: 2,
         totalVisits: 5,
         nextGoToScore: 0,
@@ -217,7 +233,17 @@ describe('MobileHomeView', () => {
     fireEvent.click(cardBtn);
     expect(cardBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('list', { name: '전체 가게 목록' }).className).toContain('grid-cols-2');
-    expect(screen.getByText('동치미 국물이 끝내줘요')).toBeTruthy();
+    // 가장 최근 사용자의 한 줄 메모와 +1 배지가 보인다
+    const memoBtn = screen.getByRole('button', { name: '성수 골목국수 한줄 메모 모두 보기' });
+    expect(within(memoBtn).getByText('웨이팅 있지만 꼭 가야 함')).toBeTruthy();
+    expect(within(memoBtn).getByText('+1')).toBeTruthy();
+    // 한 줄 메모를 선택하면 모든 사용자의 한 줄 메모 리스트가 열린다
+    fireEvent.click(memoBtn);
+    const memoSheet = await screen.findByTestId('place-memos-sheet');
+    expect(within(memoSheet).getByText('지은')).toBeTruthy();
+    expect(within(memoSheet).getByText('웨이팅 있지만 꼭 가야 함')).toBeTruthy();
+    expect(within(memoSheet).getByText('민수')).toBeTruthy();
+    expect(within(memoSheet).getByText('동치미 국물이 끝내줘요')).toBeTruthy();
     expect(window.localStorage.getItem('dg_my_view_mode')).toBe('grid');
   });
 

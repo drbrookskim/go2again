@@ -6,11 +6,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { NewCollectionSheet } from '@/components/records/NewCollectionSheet';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
+import { Button, LinkButton } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
 import { SketchUser } from '@/components/ui/SketchIcons';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { formatPlaceRegion } from '@/domain/format';
-import type { OntologyGraph, PlaceNode, PlaceTier } from '@/domain/ontology';
+import { formatMonthDayKst } from '@/domain/time';
+import type { OntologyGraph, PlaceMemoEntry, PlaceNode, PlaceTier } from '@/domain/ontology';
 import type { ApiFailureKind } from '@/lib/fetch-api';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { CollectionDetailResult, CollectionsResult } from '@/types/api';
@@ -28,7 +31,7 @@ type CirclePlace = {
   areaLabel: string | null;
   highlighted: boolean;
   tierLabel: string | null;
-  memo: string | null;
+  memos: PlaceMemoEntry[];
 };
 
 const TIER_ORDER: Record<PlaceTier, number> = {
@@ -39,7 +42,73 @@ const TIER_ORDER: Record<PlaceTier, number> = {
   planned: 4,
 };
 
-function circlePlacesFromGraph(graph: OntologyGraph | null): CirclePlace[] {
+function MemoAuthorAvatar({
+  name,
+  isMe,
+  userImage,
+  size = 'sm',
+}: {
+  name: string;
+  isMe: boolean;
+  userImage?: string | null;
+  size?: 'sm' | 'md';
+}) {
+  const [failed, setFailed] = useState(false);
+  const initial = Array.from(name.trim())[0] ?? '';
+  const dims = size === 'sm' ? 'h-5 w-5 text-[10px]' : 'h-8 w-8 text-xs';
+  const tone = isMe
+    ? 'border-brand/45 bg-brand-soft text-brand'
+    : 'border-line bg-surface-2 text-ink-muted';
+
+  if (isMe && userImage && !failed) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={userImage}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={`${dims} shrink-0 rounded-full border border-line object-cover`}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={`${dims} ${tone} inline-flex shrink-0 items-center justify-center rounded-full border font-bold leading-none`}
+    >
+      {initial || <SketchUser size={size === 'sm' ? 11 : 15} />}
+    </span>
+  );
+}
+
+function resolvePlaceMemos(p: PlaceNode, meName: string): PlaceMemoEntry[] {
+  if (Array.isArray(p.props.memos)) return p.props.memos;
+  const fallback: PlaceMemoEntry[] = [];
+  if (p.props.myMemo?.trim()) {
+    fallback.push({
+      userId: 'me',
+      userName: meName || '나',
+      isMe: true,
+      memo: p.props.myMemo.trim(),
+      updatedAt: null,
+    });
+  }
+  for (const ft of p.props.friendTaggers) {
+    if (ft.memo?.trim()) {
+      fallback.push({
+        userId: ft.userId,
+        userName: ft.name,
+        isMe: false,
+        memo: ft.memo.trim(),
+        updatedAt: ft.lastVisitedAt,
+      });
+    }
+  }
+  return fallback;
+}
+
+function circlePlacesFromGraph(graph: OntologyGraph | null, meName: string): CirclePlace[] {
   if (!graph) return [];
   const places = graph.nodes.filter((n): n is PlaceNode => n.kind === 'place');
   places.sort((a, b) => {
@@ -54,7 +123,7 @@ function circlePlacesFromGraph(graph: OntologyGraph | null): CirclePlace[] {
     areaLabel: p.props.areaLabel || null,
     highlighted: p.props.tier === 'shared' || p.props.tier === 'hub',
     tierLabel: p.props.tier === 'hub' ? '공동 허브' : p.props.tier === 'shared' ? '공동 맛집' : null,
-    memo: p.props.myMemo?.trim() || null,
+    memos: resolvePlaceMemos(p, meName),
   }));
 }
 
@@ -62,12 +131,16 @@ function CollectionPlacesGrid({
   collectionId,
   collectionName,
   viewMode,
-  memoByPlaceId,
+  memosByPlaceId,
+  userImage,
+  onOpenMemos,
 }: {
   collectionId: string;
   collectionName: string;
   viewMode: ViewMode;
-  memoByPlaceId: Map<string, string>;
+  memosByPlaceId: Map<string, PlaceMemoEntry[]>;
+  userImage?: string | null;
+  onOpenMemos: (place: CirclePlace) => void;
 }) {
   const q = useApiQuery<CollectionDetailResult>(
     `/api/collections/${encodeURIComponent(collectionId)}`,
@@ -95,7 +168,7 @@ function CollectionPlacesGrid({
     areaLabel: formatPlaceRegion(item.place.area, item.place.address),
     highlighted: item.visitCount >= 2,
     tierLabel: item.visitCount >= 2 ? '단골' : null,
-    memo: memoByPlaceId.get(item.place.placeId) ?? null,
+    memos: memosByPlaceId.get(item.place.placeId) ?? [],
   }));
 
   if (items.length === 0) {
@@ -114,7 +187,15 @@ function CollectionPlacesGrid({
     );
   }
 
-  return <PlaceBubbleGrid items={items} ariaLabel={`${collectionName} 가게 목록`} viewMode={viewMode} />;
+  return (
+    <PlaceBubbleGrid
+      items={items}
+      ariaLabel={`${collectionName} 가게 목록`}
+      viewMode={viewMode}
+      userImage={userImage}
+      onOpenMemos={onOpenMemos}
+    />
+  );
 }
 
 function shortPlaceTitle(name: string): string {
@@ -126,10 +207,14 @@ function PlaceBubbleGrid({
   items,
   ariaLabel,
   viewMode,
+  userImage,
+  onOpenMemos,
 }: {
   items: CirclePlace[];
   ariaLabel: string;
   viewMode: ViewMode;
+  userImage?: string | null;
+  onOpenMemos: (place: CirclePlace) => void;
 }) {
   if (viewMode === 'list') {
     return (
@@ -222,62 +307,88 @@ function PlaceBubbleGrid({
           place.category.trim() && place.category.trim() !== '기타' ? place.category.trim() : null;
         const subMeta = [place.areaLabel, branch].filter(Boolean).join(' · ');
 
+        const latestMemo = place.memos[0] ?? null;
+
         return (
           <li key={place.placeId} className="flex min-w-0">
-            <Link
-              href={`/places/${encodeURIComponent(place.placeId)}`}
-              aria-label={place.name}
-              title={place.name}
+            <div
               data-testid={`mobile-place-bubble-${place.placeId}`}
-              className={`group flex min-h-[124px] w-full min-w-0 cursor-pointer flex-col justify-between gap-[var(--spacing-04)] rounded-[var(--radius-control)] border p-[var(--spacing-04)] text-left transition duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              className={`group flex min-h-[124px] w-full min-w-0 flex-col justify-between overflow-hidden rounded-[var(--radius-control)] border text-left transition duration-200 hover:-translate-y-0.5 ${
                 place.highlighted
                   ? 'border-brand/55 bg-brand-soft/45 shadow-sm hover:border-brand'
                   : 'border-line bg-surface shadow-[0_6px_16px_-12px_rgba(23,22,20,0.18)] hover:border-brand/45 hover:bg-surface-2/35'
               }`}
             >
-              {/* 상단: 소형 각인 코인 배지 + 카테고리/티어 태그 */}
-              <span aria-hidden="true" className="flex w-full min-w-0 items-center justify-between gap-[var(--spacing-02)]">
-                <span
-                  className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition duration-200 ${
-                    place.highlighted ? 'place-medallion-featured' : 'place-medallion'
-                  }`}
-                >
-                  <span className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
-                  <SketchCategoryIcon
-                    category={place.category}
-                    size={17}
-                    strokeWidth={1.55}
-                    className="place-medallion-icon relative transition-colors duration-200"
-                  />
+              <Link
+                href={`/places/${encodeURIComponent(place.placeId)}`}
+                aria-label={place.name}
+                title={place.name}
+                className="flex flex-1 cursor-pointer flex-col justify-between gap-[var(--spacing-04)] p-[var(--spacing-04)] active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+              >
+                {/* 상단: 소형 각인 코인 배지 + 카테고리/티어 태그 */}
+                <span aria-hidden="true" className="flex w-full min-w-0 items-center justify-between gap-[var(--spacing-02)]">
+                  <span
+                    className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition duration-200 ${
+                      place.highlighted ? 'place-medallion-featured' : 'place-medallion'
+                    }`}
+                  >
+                    <span className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
+                    <SketchCategoryIcon
+                      category={place.category}
+                      size={17}
+                      strokeWidth={1.55}
+                      className="place-medallion-icon relative transition-colors duration-200"
+                    />
+                  </span>
+                  {place.tierLabel ? (
+                    <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border border-brand/35 bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand">
+                      {place.tierLabel}
+                    </span>
+                  ) : categoryText ? (
+                    <span className="min-w-0 truncate rounded-[var(--radius-nested)] border border-line/80 bg-surface-2/75 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ink-muted">
+                      {categoryText}
+                    </span>
+                  ) : null}
                 </span>
-                {place.tierLabel ? (
-                  <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border border-brand/35 bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand">
-                    {place.tierLabel}
-                  </span>
-                ) : categoryText ? (
-                  <span className="min-w-0 truncate rounded-[var(--radius-nested)] border border-line/80 bg-surface-2/75 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ink-muted">
-                    {categoryText}
-                  </span>
-                ) : null}
-              </span>
 
-              {/* 하단: 상호명(어절 단위 최대 2줄) + 동네·지점 + 한줄 메모 */}
-              <span aria-hidden="true" className="flex min-w-0 flex-col gap-[var(--spacing-01)]">
-                <span className="line-clamp-2 break-keep text-[14px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
-                  {displayName}
+                {/* 중간: 상호명(어절 단위 최대 2줄) + 동네·지점 */}
+                <span aria-hidden="true" className="flex min-w-0 flex-col gap-[var(--spacing-01)]">
+                  <span className="line-clamp-2 break-keep text-[14px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
+                    {displayName}
+                  </span>
+                  {subMeta ? (
+                    <span className="truncate text-[11px] font-medium leading-[1.35] text-ink-muted">
+                      {subMeta}
+                    </span>
+                  ) : null}
                 </span>
-                {subMeta ? (
-                  <span className="truncate text-[11px] font-medium leading-[1.35] text-ink-muted">
-                    {subMeta}
+              </Link>
+
+              {/* 하단: 가장 최근 남긴 사용자의 한줄 메모(좌측 계정 아이콘) — 탭하면 전체 한줄 메모 목록 */}
+              {latestMemo ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenMemos(place)}
+                  aria-label={`${place.name} 한줄 메모 모두 보기`}
+                  className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] border-t border-line/60 bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/75 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                >
+                  <MemoAuthorAvatar
+                    name={latestMemo.userName}
+                    isMe={latestMemo.isMe}
+                    userImage={userImage}
+                    size="sm"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
+                    {latestMemo.memo}
                   </span>
-                ) : null}
-                {place.memo ? (
-                  <span className="mt-[var(--spacing-02)] truncate border-t border-line/50 pt-[var(--spacing-02)] text-[11px] font-medium leading-[1.35] text-ink/85">
-                    {place.memo}
-                  </span>
-                ) : null}
-              </span>
-            </Link>
+                  {place.memos.length > 1 ? (
+                    <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand tabular-nums">
+                      +{place.memos.length - 1}
+                    </span>
+                  ) : null}
+                </button>
+              ) : null}
+            </div>
           </li>
         );
       })}
@@ -310,6 +421,7 @@ export function MobileHomeView({
   const [createdVersion, setCreatedVersion] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [memoSheetPlace, setMemoSheetPlace] = useState<CirclePlace | null>(null);
 
   useEffect(() => {
     try {
@@ -340,11 +452,12 @@ export function MobileHomeView({
     () => (collectionsQuery.status === 'success' ? collectionsQuery.data.items : []),
     [collectionsQuery],
   );
-  const allPlaces = useMemo(() => circlePlacesFromGraph(graph), [graph]);
-  const memoByPlaceId = useMemo(() => {
-    const map = new Map<string, string>();
+  const trimmedName = userName?.trim() ?? '';
+  const allPlaces = useMemo(() => circlePlacesFromGraph(graph, trimmedName), [graph, trimmedName]);
+  const memosByPlaceId = useMemo(() => {
+    const map = new Map<string, PlaceMemoEntry[]>();
     for (const p of allPlaces) {
-      if (p.memo) map.set(p.placeId, p.memo);
+      if (p.memos.length > 0) map.set(p.placeId, p.memos);
     }
     return map;
   }, [allPlaces]);
@@ -377,7 +490,6 @@ export function MobileHomeView({
       ? null
       : collections.find((c) => c.collectionId === activeTab) ?? null;
 
-  const trimmedName = userName?.trim() ?? '';
   const initial = trimmedName ? Array.from(trimmedName)[0] : '';
   const accountLabel = trimmedName ? `${trimmedName} 계정 · 설정으로 이동` : '계정 · 설정으로 이동';
 
@@ -594,6 +706,8 @@ export function MobileHomeView({
                 items={visibleCategoryPlaces}
                 ariaLabel={activeCategory ? `${activeCategory} 가게 목록` : '전체 가게 목록'}
                 viewMode={viewMode}
+                userImage={userImage}
+                onOpenMemos={(place) => setMemoSheetPlace(place)}
               />
             )
           ) : activeCollection ? (
@@ -602,7 +716,9 @@ export function MobileHomeView({
               collectionId={activeCollection.collectionId}
               collectionName={activeCollection.name}
               viewMode={viewMode}
-              memoByPlaceId={memoByPlaceId}
+              memosByPlaceId={memosByPlaceId}
+              userImage={userImage}
+              onOpenMemos={(place) => setMemoSheetPlace(place)}
             />
           ) : (
             <div className="p-[var(--spacing-05)]">
@@ -625,6 +741,66 @@ export function MobileHomeView({
             setActiveTab(c.collectionId);
           }}
         />
+      ) : null}
+
+      {memoSheetPlace ? (
+        <Dialog
+          title={`${shortPlaceTitle(memoSheetPlace.name)} 한 줄 메모`}
+          lead={memoSheetPlace.areaLabel ?? undefined}
+          onClose={() => setMemoSheetPlace(null)}
+          testId="place-memos-sheet"
+        >
+          <ul aria-label="한 줄 메모 목록" className="divide-y divide-line/60 overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface-2/35">
+            {memoSheetPlace.memos.map((entry) => (
+              <li
+                key={`${entry.userId}-${entry.updatedAt ?? entry.memo}`}
+                className="flex items-start gap-[var(--spacing-03)] px-[var(--spacing-04)] py-[var(--spacing-03)]"
+              >
+                <MemoAuthorAvatar
+                  name={entry.userName}
+                  isMe={entry.isMe}
+                  userImage={userImage}
+                  size="md"
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex items-center gap-[var(--spacing-02)]">
+                    <span className="truncate text-xs font-bold text-ink">{entry.userName}</span>
+                    {entry.isMe ? (
+                      <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand">
+                        나
+                      </span>
+                    ) : null}
+                    {entry.updatedAt ? (
+                      <span className="ml-auto shrink-0 text-[11px] font-medium text-ink-muted tabular-nums">
+                        {formatMonthDayKst(entry.updatedAt)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="break-keep text-sm font-medium leading-[1.45] text-ink">
+                    {entry.memo}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-[var(--spacing-04)] flex items-center gap-[var(--spacing-02)]">
+            <LinkButton
+              href={`/places/${encodeURIComponent(memoSheetPlace.placeId)}`}
+              variant="secondary"
+              className="min-h-10 flex-1 text-xs"
+            >
+              장소 상세 보기
+            </LinkButton>
+            <Button
+              type="button"
+              variant="primary"
+              className="min-h-10 px-5 text-xs"
+              onClick={() => setMemoSheetPlace(null)}
+            >
+              닫기
+            </Button>
+          </div>
+        </Dialog>
       ) : null}
     </div>
   );

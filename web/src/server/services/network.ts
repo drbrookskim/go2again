@@ -154,6 +154,7 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
     const key = `${v.userId}:${v.placeId}`;
     const isCounted = v.status === 'counted';
     const existing = tagMap.get(key);
+    const trimmedMemo = v.memo?.trim() || null;
     if (!existing) {
       tagMap.set(key, {
         userId: v.userId,
@@ -161,15 +162,17 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
         visitCount: isCounted ? 1 : 0,
         verified: isCounted,
         lastVisitedAt: v.occurredAt.toISOString(),
-        memo: v.memo?.trim() || null,
+        memo: trimmedMemo,
+        memoUpdatedAt: trimmedMemo ? v.occurredAt.toISOString() : null,
       });
     } else {
       if (isCounted) {
         existing.verified = true;
         existing.visitCount += 1;
       }
-      if (!existing.memo && v.memo?.trim()) {
-        existing.memo = v.memo.trim();
+      if (!existing.memo && trimmedMemo) {
+        existing.memo = trimmedMemo;
+        existing.memoUpdatedAt = v.occurredAt.toISOString();
       }
     }
   }
