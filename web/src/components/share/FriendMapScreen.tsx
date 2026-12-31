@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 import { RecordRow } from '@/components/records/RecordRow';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
-import { formatVisitLine } from '@/domain/format';
+import { formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { trackClient } from '@/lib/track-client';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { FriendMapResult } from '@/types/api';
@@ -54,13 +54,20 @@ export function FriendMapScreen({ userId }: { userId: string }) {
         ) : (
           <div className="soft-card rounded-[var(--radius-panel)] p-[var(--spacing-04)]">
             <ul className="flex flex-col gap-[var(--spacing-03)]">
-              {q.data.items.map((i) => (
-                <RecordRow
-                  key={i.place.placeId}
-                  placeId={i.place.placeId}
-                  text={`${i.place.name} · ${formatVisitLine(i.visitCount, i.lastVisitedAt)}`}
-                />
-              ))}
+              {q.data.items.map((i) => {
+                const region = formatPlaceRegion(i.place.area, i.place.address);
+                const sub =
+                  i.visitCount > 0
+                    ? formatVisitLine(i.visitCount, i.lastVisitedAt)
+                    : [region, i.place.category !== '기타' ? i.place.category : null].filter(Boolean).join(' · ') || '공유된 맛집';
+                return (
+                  <RecordRow
+                    key={i.place.placeId}
+                    placeId={i.place.placeId}
+                    text={`${i.place.name} · ${sub}`}
+                  />
+                );
+              })}
             </ul>
           </div>
         )}

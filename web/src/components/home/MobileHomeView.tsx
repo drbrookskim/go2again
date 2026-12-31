@@ -110,7 +110,10 @@ function resolvePlaceMemos(p: PlaceNode, meName: string): PlaceMemoEntry[] {
 
 function circlePlacesFromGraph(graph: OntologyGraph | null, meName: string): CirclePlace[] {
   if (!graph) return [];
-  const places = graph.nodes.filter((n): n is PlaceNode => n.kind === 'place');
+  // MY에는 내가 직접 등록(방문·메모·저장·담음)한 맛집만 표시한다. 친구가 단순 공유한 맛집은 '친구' 탭 하위 리스트에서 본다.
+  const places = graph.nodes.filter(
+    (n): n is PlaceNode => n.kind === 'place' && (n.props.myTagged || n.props.myPlanned),
+  );
   places.sort((a, b) => {
     const tDiff = TIER_ORDER[a.props.tier] - TIER_ORDER[b.props.tier];
     if (tDiff !== 0) return tDiff;
@@ -364,7 +367,7 @@ function PlaceBubbleGrid({
                 </span>
               </Link>
 
-              {/* 하단: 가장 최근 남긴 사용자의 한줄 메모(좌측 계정 아이콘) — 탭하면 전체 한줄 메모 목록 */}
+              {/* 하단: 가장 최근 남긴 사용자의 한줄 메모(좌측 캐스캐이드 계정 아이콘) — 탭하면 전체 한줄 메모 목록 */}
               {latestMemo ? (
                 <button
                   type="button"
@@ -372,18 +375,28 @@ function PlaceBubbleGrid({
                   aria-label={`${place.name} 한줄 메모 모두 보기`}
                   className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] border-t border-line/60 bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/75 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
                 >
-                  <MemoAuthorAvatar
-                    name={latestMemo.userName}
-                    isMe={latestMemo.isMe}
-                    userImage={latestMemo.userImage ?? (latestMemo.isMe ? userImage : null)}
-                    size="sm"
-                  />
+                  <span aria-hidden="true" className="flex shrink-0 items-center -space-x-1.5">
+                    {place.memos.slice(0, 3).map((entry, idx) => (
+                      <span
+                        key={`${entry.userId}-${idx}`}
+                        style={{ zIndex: 3 - idx }}
+                        className="relative inline-flex rounded-full ring-2 ring-surface"
+                      >
+                        <MemoAuthorAvatar
+                          name={entry.userName}
+                          isMe={entry.isMe}
+                          userImage={entry.userImage ?? (entry.isMe ? userImage : null)}
+                          size="sm"
+                        />
+                      </span>
+                    ))}
+                  </span>
                   <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
                     {latestMemo.memo}
                   </span>
-                  {place.memos.length > 1 ? (
+                  {place.memos.length > 3 ? (
                     <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand tabular-nums">
-                      +{place.memos.length - 1}
+                      +{place.memos.length - 3}
                     </span>
                   ) : null}
                 </button>

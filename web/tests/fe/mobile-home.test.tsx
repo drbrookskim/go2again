@@ -190,7 +190,8 @@ describe('MobileHomeView', () => {
     expect(list.className).toContain('divide-y');
     expect(within(list).getByRole('link', { name: '성수 골목국수' }).getAttribute('href')).toBe('/places/p1');
     expect(within(list).getByRole('link', { name: '연남 모퉁이커피' })).toBeTruthy();
-    expect(within(list).getByRole('link', { name: '을지로 연탄돼지' })).toBeTruthy();
+    // 친구가 단순 공유한 맛집(myTagged=false, myPlanned=false)은 MY에 노출하지 않는다
+    expect(within(list).queryByRole('link', { name: '을지로 연탄돼지' })).toBeNull();
 
     expect(await screen.findByRole('tab', { name: '찐맛집' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: '빈모음' })).toBeTruthy();
@@ -233,10 +234,10 @@ describe('MobileHomeView', () => {
     fireEvent.click(cardBtn);
     expect(cardBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('list', { name: '전체 가게 목록' }).className).toContain('grid-cols-2');
-    // 가장 최근 사용자의 한 줄 메모와 +1 배지가 보인다
+    // 가장 최근 사용자의 한 줄 메모와 캐스캐이드 아바타(2명)가 보인다
     const memoBtn = screen.getByRole('button', { name: '성수 골목국수 한줄 메모 모두 보기' });
     expect(within(memoBtn).getByText('웨이팅 있지만 꼭 가야 함')).toBeTruthy();
-    expect(within(memoBtn).getByText('+1')).toBeTruthy();
+    expect(memoBtn.querySelector('.-space-x-1\\.5')?.children.length).toBe(2);
     // 한 줄 메모를 선택하면 모든 사용자의 한 줄 메모 리스트가 열린다
     fireEvent.click(memoBtn);
     const memoSheet = await screen.findByTestId('place-memos-sheet');
