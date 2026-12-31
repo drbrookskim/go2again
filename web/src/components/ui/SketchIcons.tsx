@@ -202,13 +202,13 @@ export function SketchMapGoogle({ size = 14, className, ...rest }: IconProps) {
   );
 }
 
-/** 로그인 스케치 아이콘 (손그림 오른쪽 문으로 들어가는 화살표) */
+/** 로그인 아이콘 (원형 프레임 + 인물 실루엣) */
 export function SketchLogin({ size = 18, className, ...rest }: IconProps) {
   return (
     <svg {...baseProps(size, className, rest)}>
-      <path d="M14.2 4.4h3.1c1.1 0 2 .9 2 2v11.2c0 1.1-.9 2-2 2h-3.1" />
-      <path d="M4.4 12h10.1" />
-      <path d="M10.7 8.3 14.6 12l-3.9 3.7" />
+      <circle cx="12" cy="12" r="9.5" />
+      <circle cx="12" cy="9.8" r="3.1" />
+      <path d="M6.2 19.5a5.8 5.6 0 0 1 11.6 0" />
     </svg>
   );
 }

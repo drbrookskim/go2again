@@ -78,7 +78,7 @@ export function WelcomeScreen({
                 title="로그인"
                 className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-brand/60 hover:bg-surface-2 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
-                <SketchLogin size={17} />
+                <SketchLogin size={18} />
               </Link>
             )}
           </nav>
