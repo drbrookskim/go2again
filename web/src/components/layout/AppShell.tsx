@@ -9,10 +9,10 @@ import { BottomTabs } from '@/components/layout/BottomTabs';
 import { activeTabFor, ctaEntryPointFor, showTabsFor } from '@/lib/app-chrome';
 import { startSession } from '@/lib/track-client';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, showCta = true }: { children: React.ReactNode; showCta?: boolean }) {
   const pathname = usePathname() ?? '/';
   const tabs = showTabsFor(pathname);
-  const entryPoint = tabs ? ctaEntryPointFor(pathname) : null;
+  const entryPoint = tabs && showCta ? ctaEntryPointFor(pathname) : null;
 
   useEffect(() => {
     startSession('app');

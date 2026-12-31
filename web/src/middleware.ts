@@ -4,7 +4,6 @@
 import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
 import { authConfig } from './auth.config';
-import { isAppPath } from './lib/app-paths';
 import { REF_COOKIE_MAX_AGE_S, parseRefCookie, refFromUrl, shouldWriteRef } from './lib/ref-cookie';
 
 const { auth } = NextAuth(authConfig);
@@ -14,6 +13,10 @@ const COOKIE_ANON = 'dg_anon';
 const COOKIE_DEVICE = 'dg_device';
 const COOKIE_REF = 'dg_ref';
 
+function isOnboardingPath(pathname: string): boolean {
+  return pathname === '/onboarding' || pathname.startsWith('/onboarding/');
+}
+
 export default auth((req) => {
   const { pathname, search } = req.nextUrl;
 
@@ -22,11 +25,13 @@ export default auth((req) => {
   if (!req.cookies.get(COOKIE_DEVICE)) issued[COOKIE_DEVICE] = `dev_${crypto.randomUUID()}`;
 
   let res: NextResponse;
-  if (isAppPath(pathname) && !req.auth?.user) {
+  // (app) 각 메뉴 페이지는 미로그인 시에도 페이지를 열고 AppLayout에서 '로그인이 필요해요' 안내를 보여 준다.
+  // /onboarding만 로그인 완료 후 진입 경로이므로 미로그인 시 /welcome으로 보낸다.
+  if (isOnboardingPath(pathname) && !req.auth?.user) {
     const url = req.nextUrl.clone();
     url.pathname = '/welcome';
     url.search = '';
-    if (pathname !== '/') url.searchParams.set('next', `${pathname}${search}`);
+    url.searchParams.set('next', `${pathname}${search}`);
     res = NextResponse.redirect(url);
   } else {
     // 같은 요청의 Route Handler·서버 컴포넌트가 새 쿠키와 경로를 읽을 수 있게 요청 헤더에 넣는다
