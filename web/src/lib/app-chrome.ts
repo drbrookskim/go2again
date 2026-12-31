@@ -29,11 +29,8 @@ export function activeTabFor(pathname: string): TabKey | null {
   return null;
 }
 
-/** 공통 CTA `[ 📷 다녀왔어요 ]`를 둘 화면이면 checkin_started의 entry_point, 아니면 null */
+/** 공통 CTA `[ 📷 다녀왔어요 ]`는 기록 메뉴(/records)에만 노출한다 */
 export function ctaEntryPointFor(pathname: string): EntryPoint | null {
-  if (pathname === '/' || under(pathname, '/home')) return 'home';
   if (under(pathname, '/records')) return 'record';
-  if (pathname === '/friends') return 'friend';
-  if (/^\/places\/[^/]+$/.test(pathname)) return 'place_detail';
   return null;
 }

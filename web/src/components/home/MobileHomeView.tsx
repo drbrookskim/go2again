@@ -496,7 +496,7 @@ export function MobileHomeView({
   return (
     <div
       data-testid="mobile-home-view"
-      className="flex h-[calc(100dvh-var(--spacing-13)-env(safe-area-inset-top)-var(--bottom-safe))] min-h-[460px] flex-col gap-[var(--spacing-05)] px-[var(--spacing-05)] pt-[var(--spacing-04)]"
+      className="flex h-[calc(100dvh-var(--spacing-11)-env(safe-area-inset-top)-var(--bottom-safe))] min-h-[460px] flex-col gap-[var(--spacing-05)] px-[var(--spacing-05)] pt-[var(--spacing-04)]"
     >
       {/* 상단 카드 — 다른 탭(PageHero)과 동일한 좌표·표면·diner-glow·ThemeToggle 기준선 싱크 */}
       <header className="relative shrink-0 rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-05)] text-ink">

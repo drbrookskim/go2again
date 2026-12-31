@@ -35,13 +35,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('경로 규칙', () => {
-  test('REQ-01: CTA entry_point는 홈·기록·친구·장소 상세에서만', () => {
-    expect(ctaEntryPointFor('/')).toBe('home');
+  test('REQ-01: CTA entry_point는 기록(/records) 메뉴에서만', () => {
     expect(ctaEntryPointFor('/records')).toBe('record');
     expect(ctaEntryPointFor('/records/collections/cl_01')).toBe('record');
-    expect(ctaEntryPointFor('/friends')).toBe('friend');
-    expect(ctaEntryPointFor('/places/pl_sn_01')).toBe('place_detail');
-    // 리더 기본값 1: 6-b·MY·가본 곳 고르기에는 CTA 없음
+    expect(ctaEntryPointFor('/')).toBeNull();
+    expect(ctaEntryPointFor('/home')).toBeNull();
+    expect(ctaEntryPointFor('/friends')).toBeNull();
+    expect(ctaEntryPointFor('/places/pl_sn_01')).toBeNull();
     expect(ctaEntryPointFor('/friends/usr_minsu')).toBeNull();
     expect(ctaEntryPointFor('/me')).toBeNull();
     expect(ctaEntryPointFor('/me/visibility')).toBeNull();
@@ -75,13 +75,13 @@ describe('AppShell', () => {
   });
 
   test('REQ-01: CTA를 누르면 checkin_started(entry_point)를 1회 보낸다', () => {
-    pathname = '/';
+    pathname = '/records';
     render(<AppShell>본문</AppShell>);
     const cta = screen.getByRole('button', { name: '다녀왔어요' });
     fireEvent.click(cta);
     fireEvent.click(cta);
     expect(trackSpy).toHaveBeenCalledTimes(1);
-    expect(trackSpy).toHaveBeenCalledWith('checkin_started', { entry_point: 'home' });
+    expect(trackSpy).toHaveBeenCalledWith('checkin_started', { entry_point: 'record' });
   });
 
   test('WF 0-2: MY 탭에는 CTA가 없고 /onboarding에는 탭도 없다', () => {
@@ -97,14 +97,14 @@ describe('AppShell', () => {
 
 describe('화면 이동(QA m-5)', () => {
   test('REQ-01: 시트를 연 채 화면을 옮기면 닫히고, 돌아와 CTA를 누르면 checkin_started가 다시 나간다', async () => {
-    pathname = '/';
+    pathname = '/records';
     const { rerender } = render(<AppShell>본문</AppShell>);
     fireEvent.click(screen.getByRole('button', { name: '다녀왔어요' }));
     expect(await screen.findByTestId('checkin-sheet')).toBeTruthy();
     pathname = '/me';
     rerender(<AppShell>본문</AppShell>);
     expect(screen.queryByTestId('checkin-sheet')).toBeNull();
-    pathname = '/';
+    pathname = '/records';
     rerender(<AppShell>본문</AppShell>);
     fireEvent.click(screen.getByRole('button', { name: '다녀왔어요' }));
     expect(trackSpy.mock.calls.filter((c) => c[0] === 'checkin_started')).toHaveLength(2);
