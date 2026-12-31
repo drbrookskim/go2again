@@ -60,7 +60,7 @@ function MemoAuthorAvatar({
     ? 'border-brand/45 bg-brand-soft text-brand'
     : 'border-line bg-surface-2 text-ink-muted';
 
-  if (isMe && userImage && !failed) {
+  if (userImage && !failed) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
@@ -375,7 +375,7 @@ function PlaceBubbleGrid({
                   <MemoAuthorAvatar
                     name={latestMemo.userName}
                     isMe={latestMemo.isMe}
-                    userImage={userImage}
+                    userImage={latestMemo.userImage ?? (latestMemo.isMe ? userImage : null)}
                     size="sm"
                   />
                   <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
@@ -759,7 +759,7 @@ export function MobileHomeView({
                 <MemoAuthorAvatar
                   name={entry.userName}
                   isMe={entry.isMe}
-                  userImage={userImage}
+                  userImage={entry.userImage ?? (entry.isMe ? userImage : null)}
                   size="md"
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">

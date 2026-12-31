@@ -54,8 +54,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   callbacks: {
     ...authConfig.callbacks,
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider !== 'google' || !account.providerAccountId) return true;
+      const picture =
+        typeof user.image === 'string' && user.image.trim()
+          ? user.image.trim()
+          : profile && typeof (profile as { picture?: unknown }).picture === 'string'
+            ? (profile as { picture: string }).picture.trim()
+            : null;
       const existing = await prisma.account.findUnique({
         where: {
           provider_providerAccountId: {
@@ -67,6 +73,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       });
       if (existing) {
         user.id = existing.userId;
+        if (picture) {
+          await prisma.user.update({
+            where: { id: existing.userId },
+            data: { image: picture },
+          });
+        }
         return true;
       }
 
@@ -77,6 +89,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         data: {
           name,
           handle,
+          ...(picture ? { image: picture } : {}),
           accounts: {
             create: {
               type: account.type ?? 'oauth',

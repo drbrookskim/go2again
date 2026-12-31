@@ -88,7 +88,7 @@ export type Platform = 'app' | 'web';
 export type ZeroOrigin = 'saved' | 'picked' | 'unverified' | 'held';
 
 export type PlaceSummary = { placeId: string; name: string; area: Area; category: string; address?: string | null };
-export type UserRef = { userId: string; name: string };
+export type UserRef = { userId: string; name: string; image?: string | null };
 /** "N회 방문 · 최근 MM.DD" */
 export type VisitLine = { visitCount: number; lastVisitedAt: string | null };
 

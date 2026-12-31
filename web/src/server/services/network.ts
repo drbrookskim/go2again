@@ -17,7 +17,7 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
   const [me, friendships, myPickedStats, mySaves] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, handle: true },
+      select: { id: true, name: true, handle: true, image: true },
     }),
     db.friendship.findMany({
       where: { OR: [{ userLowId: userId }, { userHighId: userId }] },
@@ -75,7 +75,7 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
   const rawFriendUsers = friendIds.length
     ? await db.user.findMany({
         where: { id: { in: friendIds } },
-        select: { id: true, name: true, handle: true, visibility: true },
+        select: { id: true, name: true, handle: true, image: true, visibility: true },
       })
     : [];
   const friendUsers = rawFriendUsers.filter((u) => visibleToFriend(true, u.visibility));
@@ -85,12 +85,14 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
       userId,
       name: me?.name ?? '나',
       handle: me?.handle ?? '',
+      image: me?.image ?? null,
       isMe: true,
     },
     ...friendUsers.map((u) => ({
       userId: u.id,
       name: u.name,
       handle: u.handle,
+      image: u.image ?? null,
       isMe: false,
       channel: channelByFriend.get(u.id),
     })),

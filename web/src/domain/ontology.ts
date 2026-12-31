@@ -45,6 +45,7 @@ export type PersonNode = {
 export type PlaceMemoEntry = {
   userId: string;
   userName: string;
+  userImage?: string | null;
   isMe: boolean;
   memo: string;
   updatedAt: string | null;
@@ -161,6 +162,7 @@ export type RawPersonInput = {
   userId: string;
   name: string;
   handle: string;
+  image?: string | null;
   isMe: boolean;
   circle?: string;
   channel?: string;
@@ -369,13 +371,17 @@ export function buildOntologyGraph(input: {
 
     const memos: PlaceMemoEntry[] = [...(myTag ? [myTag] : []), ...friendTags]
       .filter((t) => Boolean(t.memo?.trim()))
-      .map((t) => ({
-        userId: t.userId,
-        userName: personById.get(t.userId)?.name ?? (t.userId === meUserId ? '나' : '친구'),
-        isMe: t.userId === meUserId,
-        memo: t.memo!.trim(),
-        updatedAt: t.memoUpdatedAt ?? t.lastVisitedAt ?? null,
-      }))
+      .map((t) => {
+        const person = personById.get(t.userId);
+        return {
+          userId: t.userId,
+          userName: person?.name ?? (t.userId === meUserId ? '나' : '친구'),
+          ...(person?.image ? { userImage: person.image } : {}),
+          isMe: t.userId === meUserId,
+          memo: t.memo!.trim(),
+          updatedAt: t.memoUpdatedAt ?? t.lastVisitedAt ?? null,
+        };
+      })
       .sort((a, b) => {
         const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0;
         const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0;

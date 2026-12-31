@@ -27,15 +27,16 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (!userId) return null;
   const u = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, handle: true, visibility: true, onboardedAt: true },
+    select: { id: true, name: true, handle: true, image: true, visibility: true, onboardedAt: true },
   });
   if (!u) return null;
+  const sessionImage = typeof session?.user?.image === 'string' && session.user.image ? session.user.image : null;
   return {
     userId: u.id,
     name: u.name,
     handle: u.handle,
     visibility: u.visibility as Visibility,
-    image: typeof session?.user?.image === 'string' && session.user.image ? session.user.image : null,
+    image: sessionImage ?? u.image ?? null,
     onboardedAt: u.onboardedAt,
   };
 });

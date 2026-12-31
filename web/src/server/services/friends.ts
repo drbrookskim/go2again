@@ -73,19 +73,25 @@ export async function visibleFriendIdsOf(db: Tx, userId: string): Promise<string
 
 export async function listFriends(userId: string, db: Tx = prisma): Promise<FriendsResult> {
   const ids = await friendIdsOf(db, userId);
-  const users = await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
-  const friends: UserRef[] = users.map((u) => ({ userId: u.id, name: u.name })).sort(compareByName);
+  const users = await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, image: true } });
+  const friends: UserRef[] = users
+    .map((u) => ({ userId: u.id, name: u.name, ...(u.image ? { image: u.image } : {}) }))
+    .sort(compareByName);
 
   const pending = await db.friendRequest.findMany({
     where: { toUserId: userId, status: 'pending' },
-    include: { fromUser: { select: { id: true, name: true } } },
+    include: { fromUser: { select: { id: true, name: true, image: true } } },
     orderBy: { createdAt: 'desc' },
   });
   return {
     friends,
     incomingRequests: pending.map((r) => ({
       requestId: r.id,
-      from: { userId: r.fromUser.id, name: r.fromUser.name },
+      from: {
+        userId: r.fromUser.id,
+        name: r.fromUser.name,
+        ...(r.fromUser.image ? { image: r.fromUser.image } : {}),
+      },
       channel: r.channel as 'contacts' | 'request',
     })),
   };

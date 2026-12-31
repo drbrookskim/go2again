@@ -329,7 +329,7 @@ export function FriendsScreen() {
               <ul className="flex flex-col gap-[var(--spacing-03)]">
                 {incoming.map((q) => (
                   <li key={q.requestId} className={ROW}>
-                    <Avatar name={q.from.name} />
+                    <Avatar name={q.from.name} image={q.from.image} />
                     <span className="flex-1 truncate text-sm font-semibold text-ink">{q.from.name}</span>
                     <Button
                       onClick={() => void accept(q.requestId, q.from.userId)}
@@ -366,7 +366,7 @@ export function FriendsScreen() {
                       href={`/friends/${encodeURIComponent(f.userId)}`}
                       className="group flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--spacing-04)] rounded focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                     >
-                      <Avatar name={f.name} />
+                      <Avatar name={f.name} image={f.image} />
                       <span className="flex-1 truncate text-sm font-semibold text-ink">{f.name}</span>
                       <span className="inline-flex shrink-0 items-center gap-[var(--spacing-02)] text-[12px] font-semibold text-ink-muted transition group-hover:text-brand">
                         <span className="hidden sm:inline">지도 보기</span>
