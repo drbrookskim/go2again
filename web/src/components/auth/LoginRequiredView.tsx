@@ -24,8 +24,8 @@ function metaForPath(pathname: string): MenuMeta {
   }
   if (pathname === '/records' || pathname.startsWith('/records/')) {
     return {
-      eyebrow: 'MY · RECORDS',
-      title: '기록',
+      eyebrow: 'MY · BOOKMARKS',
+      title: '북마크',
       description: '다녀온 곳 · 방문예정 · 나만의 컬렉션',
       body: '로그인하면 방문 인증 기록과 나만의 맛집 컬렉션을 관리할 수 있어요.',
     };

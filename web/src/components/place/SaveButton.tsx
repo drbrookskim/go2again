@@ -32,6 +32,8 @@ export function SaveButton({ placeId, placeName, saved, source, onChange }: Prop
     setBusy(false);
     if (r.ok) {
       onChange?.(r.data.saved);
+      window.dispatchEvent(new CustomEvent('dg:checkin-recorded'));
+      showToast(r.data.saved ? 'MY에 등록했어요' : 'MY에서 해제했어요');
       return;
     }
     onChange?.(saved);

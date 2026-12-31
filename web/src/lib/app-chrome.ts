@@ -8,7 +8,7 @@ export type TabKey = 'home' | 'records' | 'friends' | 'me';
 
 export const TABS: ReadonlyArray<{ key: TabKey; label: string; href: string }> = [
   { key: 'home', label: 'MY', href: '/home' },
-  { key: 'records', label: '기록', href: '/records' },
+  { key: 'records', label: '북마크', href: '/records' },
   { key: 'friends', label: '친구', href: '/friends' },
   { key: 'me', label: '설정', href: '/me' },
 ];

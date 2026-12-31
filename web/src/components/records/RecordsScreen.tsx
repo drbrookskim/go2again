@@ -254,8 +254,8 @@ export function RecordsScreen() {
   return (
     <section>
       <PageHero
-        eyebrow="LOG · MY PLACES"
-        title="내 맛집 기록 수첩"
+        eyebrow="BOOKMARK · MY PLACES"
+        title="내 맛집 북마크"
         description={
           <span className="flex flex-wrap items-center gap-x-[var(--spacing-04)] gap-y-[var(--spacing-02)]">
             <span>

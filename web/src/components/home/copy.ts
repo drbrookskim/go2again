@@ -5,8 +5,8 @@ import type { FriendVisit } from '@/types/api';
 export const HOME_TITLE = 'Go2Again';
 export const areaSectionTitle = (areaLabel: string) => `${areaLabel} · 친구가 다시 간 곳`;
 export const MORE = '더 보기';
-export const SAVE = '저장';
-export const SAVED = '저장됨';
+export const SAVE = 'MY';
+export const SAVED = 'MY 등록됨';
 /** EX-08 */
 export const AREA_EMPTY = '아직 이 동네에 친구 기록이 없어요. 가본 곳을 골라 담거나 친구를 초대해 보세요';
 export const PICK_PLACES = '가본 곳 고르기';

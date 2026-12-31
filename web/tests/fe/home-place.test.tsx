@@ -326,7 +326,7 @@ describe('S-04 장소 상세', () => {
     expect(await screen.findByText('친구가 다시 간 기록은 아직 없어요')).toBeTruthy();
     expect(screen.queryByText(/내 기록:/)).toBeNull();
     expect(screen.getByText('확인 필요: 정보가 바뀌었을 수 있어요')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '성수 가게1 저장됨' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '성수 가게1 MY 등록됨' })).toBeTruthy();
   });
 
   test('REQ-07 AC-3: 외부 지도 버튼이 external_map_opened(target_app, source=place_detail) 후 이동', async () => {
@@ -360,8 +360,8 @@ describe('S-04 장소 상세', () => {
 
   test('REQ-07 AC-1: 상세 저장은 source=place_detail', async () => {
     wrap(<PlaceDetailScreen placeId="pl_sn_01" />);
-    fireEvent.click(await screen.findByRole('button', { name: '성수 가게1 저장' }));
-    await screen.findByRole('button', { name: '성수 가게1 저장됨' });
+    fireEvent.click(await screen.findByRole('button', { name: '성수 가게1 MY' }));
+    await screen.findByRole('button', { name: '성수 가게1 MY 등록됨' });
     expect(calls.find((c) => c.url === '/api/saves')!.body).toEqual({ placeId: 'pl_sn_01', source: 'place_detail' });
   });
 

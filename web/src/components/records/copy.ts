@@ -2,7 +2,7 @@
 import { formatVisitLine } from '@/domain/format';
 
 // S-05
-export const RECORDS_TITLE = '기록';
+export const RECORDS_TITLE = '북마크';
 export const TAB_ALL = '전체';
 export const TAB_COLLECTIONS = '컬렉션';
 export const ACTUAL_VISITS = '실제방문';
