@@ -12,8 +12,16 @@ export interface PlaceProvider {
   listPickable(area: MvpArea | 'all'): Promise<PlaceSummary[]>;
 }
 
-export function toPlaceSummary(p: Pick<Place, 'id' | 'name' | 'area' | 'category'>): PlaceSummary {
-  return { placeId: p.id, name: p.name, area: p.area as Area, category: p.category };
+export function toPlaceSummary(
+  p: Pick<Place, 'id' | 'name' | 'area' | 'category'> & { address?: string | null },
+): PlaceSummary {
+  return {
+    placeId: p.id,
+    name: p.name,
+    area: p.area as Area,
+    category: p.category,
+    ...(p.address ? { address: p.address } : {}),
+  };
 }
 
 // 반경 바깥을 DB에서 넉넉한 사각형으로 먼저 거른 뒤 하버사인(R=6,371km)으로 확정한다.

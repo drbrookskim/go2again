@@ -87,7 +87,7 @@ export type SignupRef = 'share' | 'invite' | 'organic';
 export type Platform = 'app' | 'web';
 export type ZeroOrigin = 'saved' | 'picked' | 'unverified' | 'held';
 
-export type PlaceSummary = { placeId: string; name: string; area: Area; category: string };
+export type PlaceSummary = { placeId: string; name: string; area: Area; category: string; address?: string | null };
 export type UserRef = { userId: string; name: string };
 /** "N회 방문 · 최근 MM.DD" */
 export type VisitLine = { visitCount: number; lastVisitedAt: string | null };

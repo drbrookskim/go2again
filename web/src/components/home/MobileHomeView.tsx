@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/states/Skeleton';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
 import { SketchUser } from '@/components/ui/SketchIcons';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { AREA_LABELS } from '@/domain/constants';
+import { formatPlaceRegion } from '@/domain/format';
 import type { OntologyGraph, PlaceNode, PlaceTier } from '@/domain/ontology';
 import type { ApiFailureKind } from '@/lib/fetch-api';
 import { useApiQuery } from '@/lib/use-api-query';
@@ -92,7 +92,7 @@ function CollectionPlacesGrid({
     placeId: item.place.placeId,
     name: item.place.name,
     category: item.place.category,
-    areaLabel: item.place.area === 'outside' ? null : AREA_LABELS[item.place.area],
+    areaLabel: formatPlaceRegion(item.place.area, item.place.address),
     highlighted: item.visitCount >= 2,
     tierLabel: item.visitCount >= 2 ? '단골' : null,
     memo: memoByPlaceId.get(item.place.placeId) ?? null,
