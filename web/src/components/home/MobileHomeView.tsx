@@ -376,20 +376,23 @@ function PlaceBubbleGrid({
                   className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] border-t border-line/60 bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/75 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
                 >
                   <span aria-hidden="true" className="flex shrink-0 items-center -space-x-1.5">
-                    {place.memos.slice(0, 3).map((entry, idx) => (
-                      <span
-                        key={`${entry.userId}-${idx}`}
-                        style={{ zIndex: 3 - idx }}
-                        className="relative inline-flex rounded-full ring-2 ring-surface"
-                      >
-                        <MemoAuthorAvatar
-                          name={entry.userName}
-                          isMe={entry.isMe}
-                          userImage={entry.userImage ?? (entry.isMe ? userImage : null)}
-                          size="sm"
-                        />
-                      </span>
-                    ))}
+                    {place.memos
+                      .slice(0, 3)
+                      .reverse()
+                      .map((entry, idx) => (
+                        <span
+                          key={`${entry.userId}-${idx}`}
+                          style={{ zIndex: idx + 1 }}
+                          className="relative inline-flex rounded-full ring-2 ring-surface"
+                        >
+                          <MemoAuthorAvatar
+                            name={entry.userName}
+                            isMe={entry.isMe}
+                            userImage={entry.userImage ?? (entry.isMe ? userImage : null)}
+                            size="sm"
+                          />
+                        </span>
+                      ))}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
                     {latestMemo.memo}
