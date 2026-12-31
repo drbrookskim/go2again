@@ -275,7 +275,7 @@ function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => voi
               onClick={() => setRegionFilter(dynamicRegions[0].full)}
               className="shrink-0 cursor-pointer whitespace-nowrap text-xs font-semibold text-ink-muted underline underline-offset-2 hover:text-brand"
             >
-              동네별로 보기
+              지역별로 보기
             </button>
           ) : null}
         </div>
@@ -304,7 +304,7 @@ function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => voi
                 );
               })}
             </div>
-            <div role="group" aria-label="동네 선택" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="지역 선택" className="flex flex-wrap gap-1.5">
               {districtsInCity.map((r) => {
                 const on = r.full === activeRegion.full;
                 return (
