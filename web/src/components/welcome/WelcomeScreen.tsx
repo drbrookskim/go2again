@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { BottomTabs } from '@/components/layout/BottomTabs';
 import { Avatar } from '@/components/ui/Avatar';
-import { AvatarGroup } from '@/components/ui/AvatarGroup';
 import { LinkButton } from '@/components/ui/Button';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
@@ -24,6 +23,7 @@ import * as T from '@/components/friends/copy';
 import type { HomeOverviewData } from '@/server/services/home-overview';
 import type { Visibility } from '@/types/api';
 import { HomeDemoDisclosure } from './HomeDemoDisclosure';
+import { HeroSwipeDeck, type SwipeDeckCardData } from './HeroSwipeDeck';
 
 export function safeWelcomeNext(raw: unknown): string | null {
   return typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
@@ -254,95 +254,92 @@ export function WelcomeScreen({
               )}
             </div>
 
-            {/* 제품 미리보기 미디어 (반투명 글래스 카드 — 배경 일러스트가 은은하게 비침) */}
+            {/* 제품 미리보기 미디어 — 스프링 물리 스와이프 카드 덱 */}
             {(() => {
-              const sample = overview?.recentMyPlaces[0] ?? null;
-              const previewName = sample ? shortPlaceTitle(sample.name) : '본가동해막국수';
-              const previewCat = sample?.category || '국수';
-              const previewMeta = sample
-                ? [sample.category && sample.category !== '기타' ? sample.category : null, sample.region]
-                    .filter(Boolean)
-                    .join(' · ')
-                : '국수 · 강원 강릉';
-              const previewVis = sample ? VISIBILITY_LABELS[sample.visibility] : '친구 공개';
-              const previewMemo = sample?.memo || '육수 깔끔하고 수육까지 꼭 같이 시켜야 해요';
-              const previewAvatars = [
-                { id: 'me', name: trimmedName || '나', image: userImage, highlight: true },
-                ...(overview?.recentFriendPlaces[0]
-                  ? [
-                      {
-                        id: 'f1',
-                        name: overview.recentFriendPlaces[0].friendName,
-                        image: overview.recentFriendPlaces[0].friendImage,
-                        highlight: false,
-                      },
-                    ]
-                  : [
-                      { id: 'f1', name: '민수', highlight: false },
-                      { id: 'f2', name: '지은', highlight: false },
-                    ]),
+              const fallbackCards: SwipeDeckCardData[] = [
+                {
+                  id: 'sample-1',
+                  name: '상국이네',
+                  category: '분식',
+                  meta: '부산 해운대 · 분식',
+                  badge: '친구 공개',
+                  memo: '맞은 편 떡볶이 집도 맛있음.',
+                  avatars: [
+                    { id: 'me', name: trimmedName || '나', image: userImage, highlight: true },
+                    { id: 'f1', name: '민수', highlight: false },
+                  ],
+                  toneIndex: 0,
+                },
+                {
+                  id: 'sample-2',
+                  name: '본가동해막국수',
+                  category: '한식',
+                  meta: '강원 강릉 · 한식',
+                  badge: '친구 공개',
+                  memo: '육수 깔끔하고 수육 꼭 같이 시켜야 해요',
+                  avatars: [
+                    { id: 'f1', name: '민수', highlight: false },
+                    { id: 'f2', name: '지은', highlight: false },
+                  ],
+                  toneIndex: 1,
+                },
+                {
+                  id: 'sample-3',
+                  name: '무노하우스',
+                  category: '디저트카페',
+                  meta: '수원 행궁·팔달 · 디저트카페',
+                  badge: '전체공개',
+                  memo: '케익이 맛있음',
+                  avatars: [{ id: 'me', name: trimmedName || '나', image: userImage, highlight: true }],
+                  toneIndex: 2,
+                },
               ];
 
-              return (
-                <figure
-                  aria-label="고고맛집 앱 화면 미리보기"
-                  className="relative overflow-hidden rounded-[var(--radius-control)] border border-white/15 bg-canvas/75 p-[var(--spacing-04)] shadow-lg backdrop-blur-md"
-                >
-                  <figcaption className="sr-only">
-                    MY 맛집 카드와 친구들의 한줄 메모, 외부 지도 앱 연동 화면 미리보기
-                  </figcaption>
-                  <div aria-hidden="true" className="flex flex-col gap-[var(--spacing-03)]">
-                    {/* 상단 미니 상태바 */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded-full bg-brand-soft px-2 py-0.5 font-mono text-[10px] font-bold text-brand">
-                          MY
-                        </span>
-                        <span className="text-[11px] font-semibold text-ink-muted">
-                          리스트 · 카드 · 공유 범위
-                        </span>
-                      </div>
-                      <span className="rounded-full border border-brand/35 bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
-                        {previewVis}
-                      </span>
-                    </div>
+              const realCards: SwipeDeckCardData[] = [];
+              const seen = new Set<string>();
+              let tone = 0;
 
-                    {/* 미니 맛집 카드 */}
-                    <div className="rounded-[var(--radius-control)] border border-line bg-surface">
-                      <div className="flex items-center gap-[var(--spacing-03)] p-[var(--spacing-03)]">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brand/35 bg-brand-soft text-brand">
-                          <SketchCategoryIcon category={previewCat} size={19} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold leading-tight text-ink">
-                            {previewName}
-                          </p>
-                          <p className="mt-0.5 truncate text-[11px] font-medium text-ink-muted">
-                            {previewMeta}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-full border border-line bg-surface-2 px-2 py-1 text-[10px] font-bold text-ink-muted">
-                          네이버 · 카카오
-                        </span>
-                      </div>
+              for (const p of overview?.recentMyPlaces ?? []) {
+                if (seen.has(p.placeId)) continue;
+                seen.add(p.placeId);
+                const meta = [p.region, p.category && p.category !== '기타' ? p.category : null]
+                  .filter(Boolean)
+                  .join(' · ') || 'MY 맛집';
+                realCards.push({
+                  id: p.placeId,
+                  name: shortPlaceTitle(p.name),
+                  category: p.category,
+                  meta,
+                  badge: VISIBILITY_LABELS[p.visibility],
+                  memo: p.memo || '한줄 메모를 남겨 친구와 나눠 보세요',
+                  avatars: [{ id: 'me', name: trimmedName || '나', image: userImage, highlight: true }],
+                  toneIndex: tone++,
+                });
+                if (realCards.length >= 4) break;
+              }
 
-                      {/* 미니 아바타 그룹 + 한줄 메모 바 */}
-                      <div className="flex items-center gap-2 border-t border-line/60 bg-surface-2/40 px-[var(--spacing-03)] py-2">
-                        <AvatarGroup
-                          items={previewAvatars}
-                          max={3}
-                          size="sm"
-                          reverseOrder
-                          label="미리보기 참여자"
-                        />
-                        <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-ink/90">
-                          {previewMemo}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </figure>
-              );
+              for (const f of overview?.recentFriendPlaces ?? []) {
+                if (seen.has(f.placeId) || realCards.length >= 5) continue;
+                seen.add(f.placeId);
+                const meta = [f.region, f.category && f.category !== '기타' ? f.category : null]
+                  .filter(Boolean)
+                  .join(' · ') || '친구 공유 맛집';
+                realCards.push({
+                  id: f.placeId,
+                  name: shortPlaceTitle(f.name),
+                  category: f.category,
+                  meta,
+                  badge: `${f.friendName} 공유`,
+                  memo: f.memo || `${f.friendName}님이 공유한 맛집`,
+                  avatars: [
+                    { id: f.friendName, name: f.friendName, image: f.friendImage, highlight: false },
+                  ],
+                  toneIndex: tone++,
+                });
+              }
+
+              const deckItems = realCards.length >= 2 ? realCards : [...realCards, ...fallbackCards].slice(0, 4);
+              return <HeroSwipeDeck items={deckItems} />;
             })()}
           </div>
         </section>
