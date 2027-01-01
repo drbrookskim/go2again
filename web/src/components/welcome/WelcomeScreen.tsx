@@ -260,39 +260,134 @@ export function WelcomeScreen({
               const fallbackCards: SwipeDeckCardData[] = [
                 {
                   id: 'sample-1',
-                  name: '상국이네',
-                  category: '분식',
-                  meta: '부산 해운대 · 분식',
-                  badge: '친구 공개',
-                  memo: '맞은 편 떡볶이 집도 맛있음.',
+                  name: '한정선',
+                  category: '디저트카페',
+                  meta: '서울 성수 · 디저트',
+                  badge: '전체공개',
+                  memo: '생과일 찹쌀떡 줄 서서 사 먹어도 안 아까움',
                   avatars: [
-                    { id: 'me', name: trimmedName || '나', image: userImage, highlight: true },
-                    { id: 'f1', name: '민수', highlight: false },
+                    { id: 'g1', name: '민수', highlight: false },
+                    { id: 'g2', name: '지은', highlight: false },
                   ],
                   toneIndex: 0,
                 },
                 {
                   id: 'sample-2',
-                  name: '본가동해막국수',
-                  category: '한식',
-                  meta: '강원 강릉 · 한식',
+                  name: '명동교자',
+                  category: '국수',
+                  meta: '서울 명동 · 칼국수',
                   badge: '친구 공개',
-                  memo: '육수 깔끔하고 수육 꼭 같이 시켜야 해요',
+                  memo: '진한 닭육수 칼국수에 마늘김치 조합은 못 참지',
                   avatars: [
-                    { id: 'f1', name: '민수', highlight: false },
-                    { id: 'f2', name: '지은', highlight: false },
+                    { id: 'g2', name: '지은', highlight: false },
+                    { id: 'g3', name: '태호', highlight: false },
+                    { id: 'g4', name: '서연', highlight: false },
                   ],
                   toneIndex: 1,
                 },
                 {
                   id: 'sample-3',
-                  name: '무노하우스',
-                  category: '디저트카페',
-                  meta: '수원 행궁·팔달 · 디저트카페',
-                  badge: '전체공개',
-                  memo: '케익이 맛있음',
-                  avatars: [{ id: 'me', name: trimmedName || '나', image: userImage, highlight: true }],
+                  name: '삼거리포차',
+                  category: '포장마차',
+                  meta: '서울 홍대 · 포장마차',
+                  badge: '친구 공개',
+                  memo: '밤에 친구들이랑 모여서 2차 가기 딱 좋은 곳',
+                  avatars: [
+                    { id: 'g1', name: '민수', highlight: false },
+                    { id: 'g3', name: '태호', highlight: false },
+                  ],
                   toneIndex: 2,
+                },
+                {
+                  id: 'sample-4',
+                  name: '진미통닭',
+                  category: '치킨',
+                  meta: '수원 팔달 · 치킨',
+                  badge: '전체공개',
+                  memo: '수원 통닭거리 원조, 갓 튀긴 바삭한 옛날통닭',
+                  avatars: [
+                    { id: 'g4', name: '서연', highlight: false },
+                    { id: 'g1', name: '민수', highlight: false },
+                  ],
+                  toneIndex: 3,
+                },
+                {
+                  id: 'sample-5',
+                  name: '어죽이네철렵국',
+                  category: '매운탕·해물탕',
+                  meta: '수원 인계 · 매운탕·어죽',
+                  badge: '친구 공개',
+                  memo: '얼큰하고 구수한 국물, 해장으로도 술안주로도 최고',
+                  avatars: [
+                    { id: 'g3', name: '태호', highlight: false },
+                    { id: 'g2', name: '지은', highlight: false },
+                  ],
+                  toneIndex: 0,
+                },
+                {
+                  id: 'sample-6',
+                  name: '장군멸치회촌',
+                  category: '해물·생선',
+                  meta: '부산 기장 · 회·해산물',
+                  badge: '전체공개',
+                  memo: '새콤달콤 멸치회무침에 막걸리 한 잔 필수',
+                  avatars: [
+                    { id: 'g1', name: '민수', highlight: false },
+                    { id: 'g4', name: '서연', highlight: false },
+                  ],
+                  toneIndex: 1,
+                },
+                {
+                  id: 'sample-7',
+                  name: '금수복국',
+                  category: '해장국',
+                  meta: '부산 해운대 · 복요리',
+                  badge: '전체공개',
+                  memo: '24시간 맑은 은복 지리로 아침 해장 끝판왕',
+                  avatars: [
+                    { id: 'g2', name: '지은', highlight: false },
+                    { id: 'g3', name: '태호', highlight: false },
+                  ],
+                  toneIndex: 2,
+                },
+                {
+                  id: 'sample-8',
+                  name: '한국의집 고호재',
+                  category: '디저트카페',
+                  meta: '서울 충무로 · 전통다과',
+                  badge: '친구 공개',
+                  memo: '한옥에서 즐기는 궁중 다과상, 사전 예약 필수',
+                  avatars: [
+                    { id: 'g4', name: '서연', highlight: false },
+                    { id: 'g2', name: '지은', highlight: false },
+                  ],
+                  toneIndex: 3,
+                },
+                {
+                  id: 'sample-9',
+                  name: '경기떡집',
+                  category: '디저트카페',
+                  meta: '서울 망원 · 떡·디저트',
+                  badge: '전체공개',
+                  memo: '이티떡 쫄깃하고 달지 않아 선물용으로도 인기',
+                  avatars: [
+                    { id: 'g1', name: '민수', highlight: false },
+                    { id: 'g2', name: '지은', highlight: false },
+                  ],
+                  toneIndex: 0,
+                },
+                {
+                  id: 'sample-10',
+                  name: '스타벅스 경동 1960',
+                  category: '카페',
+                  meta: '서울 제기동 · 카페',
+                  badge: '전체공개',
+                  memo: '옛 폐극장을 살린 웅장한 공간, 시장 구경 후 들르기 좋음',
+                  avatars: [
+                    { id: 'g3', name: '태호', highlight: false },
+                    { id: 'g4', name: '서연', highlight: false },
+                  ],
+                  toneIndex: 1,
                 },
               ];
 
@@ -350,7 +445,11 @@ export function WelcomeScreen({
                 });
               }
 
-              const deckItems = realCards.length >= 2 ? realCards : [...realCards, ...fallbackCards].slice(0, 4);
+              const deckItems = !isLoggedIn
+                ? fallbackCards
+                : realCards.length >= 2
+                  ? realCards
+                  : [...realCards, ...fallbackCards].slice(0, 5);
               return <HeroSwipeDeck items={deckItems} />;
             })()}
           </div>
