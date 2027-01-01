@@ -20,6 +20,7 @@ import {
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { UserAccountBadge } from '@/components/ui/UserAccountBadge';
 import * as T from '@/components/friends/copy';
+import { formatMonthDayKst } from '@/domain/time';
 import type { HomeOverviewData } from '@/server/services/home-overview';
 import type { Visibility } from '@/types/api';
 import { HomeDemoDisclosure } from './HomeDemoDisclosure';
@@ -263,6 +264,8 @@ export function WelcomeScreen({
                   name: '한정선',
                   category: '디저트카페',
                   meta: '서울 성수 · 디저트',
+                  address: '서울 성동구 연무장길 54-1',
+                  tags: ['성수', '과일찹쌀떡', '디저트'],
                   badge: '전체공개',
                   memo: '생과일 찹쌀떡 줄 서서 사 먹어도 안 아까움',
                   avatars: [
@@ -276,6 +279,8 @@ export function WelcomeScreen({
                   name: '명동교자',
                   category: '국수',
                   meta: '서울 명동 · 칼국수',
+                  address: '서울 중구 명동10길 29',
+                  tags: ['명동', '칼국수', '마늘김치'],
                   badge: '친구 공개',
                   memo: '진한 닭육수 칼국수에 마늘김치 조합은 못 참지',
                   avatars: [
@@ -290,6 +295,8 @@ export function WelcomeScreen({
                   name: '삼거리포차',
                   category: '포장마차',
                   meta: '서울 홍대 · 포장마차',
+                  address: '서울 마포구 와우산로 72',
+                  tags: ['홍대', '포장마차', '2차'],
                   badge: '친구 공개',
                   memo: '밤에 친구들이랑 모여서 2차 가기 딱 좋은 곳',
                   avatars: [
@@ -303,6 +310,8 @@ export function WelcomeScreen({
                   name: '진미통닭',
                   category: '치킨',
                   meta: '수원 팔달 · 치킨',
+                  address: '경기 수원시 팔달구 정조로800번길 21',
+                  tags: ['수원', '통닭거리', '치킨'],
                   badge: '전체공개',
                   memo: '수원 통닭거리 원조, 갓 튀긴 바삭한 옛날통닭',
                   avatars: [
@@ -316,6 +325,8 @@ export function WelcomeScreen({
                   name: '어죽이네철렵국',
                   category: '매운탕·해물탕',
                   meta: '수원 인계 · 매운탕·어죽',
+                  address: '경기 수원시 팔달구 인계로138번길 26',
+                  tags: ['인계동', '어죽', '해장'],
                   badge: '친구 공개',
                   memo: '얼큰하고 구수한 국물, 해장으로도 술안주로도 최고',
                   avatars: [
@@ -329,6 +340,8 @@ export function WelcomeScreen({
                   name: '장군멸치회촌',
                   category: '해물·생선',
                   meta: '부산 기장 · 회·해산물',
+                  address: '부산 기장군 기장읍 대변로 138',
+                  tags: ['기장', '멸치회', '해산물'],
                   badge: '전체공개',
                   memo: '새콤달콤 멸치회무침에 막걸리 한 잔 필수',
                   avatars: [
@@ -342,6 +355,8 @@ export function WelcomeScreen({
                   name: '금수복국',
                   category: '해장국',
                   meta: '부산 해운대 · 복요리',
+                  address: '부산 해운대구 중동1로43번길 23',
+                  tags: ['해운대', '복국', '24시간'],
                   badge: '전체공개',
                   memo: '24시간 맑은 은복 지리로 아침 해장 끝판왕',
                   avatars: [
@@ -355,6 +370,8 @@ export function WelcomeScreen({
                   name: '한국의집 고호재',
                   category: '디저트카페',
                   meta: '서울 충무로 · 전통다과',
+                  address: '서울 중구 퇴계로36길 10',
+                  tags: ['충무로', '한옥', '다과상'],
                   badge: '친구 공개',
                   memo: '한옥에서 즐기는 궁중 다과상, 사전 예약 필수',
                   avatars: [
@@ -368,6 +385,8 @@ export function WelcomeScreen({
                   name: '경기떡집',
                   category: '디저트카페',
                   meta: '서울 망원 · 떡·디저트',
+                  address: '서울 마포구 동교로9길 24',
+                  tags: ['망원', '이티떡', '선물'],
                   badge: '전체공개',
                   memo: '이티떡 쫄깃하고 달지 않아 선물용으로도 인기',
                   avatars: [
@@ -381,6 +400,8 @@ export function WelcomeScreen({
                   name: '스타벅스 경동 1960',
                   category: '카페',
                   meta: '서울 제기동 · 카페',
+                  address: '서울 동대문구 고산자로36길 3',
+                  tags: ['경동시장', '폐극장', '카페'],
                   badge: '전체공개',
                   memo: '옛 폐극장을 살린 웅장한 공간, 시장 구경 후 들르기 좋음',
                   avatars: [
@@ -416,6 +437,13 @@ export function WelcomeScreen({
                   name: shortPlaceTitle(p.name),
                   category: p.category,
                   meta,
+                  address: p.address,
+                  dateLabel: p.lastActivityAt ? formatMonthDayKst(p.lastActivityAt) : null,
+                  tags: [
+                    p.region,
+                    p.category && p.category !== '기타' ? p.category : null,
+                    'MY 등록',
+                  ].filter((t): t is string => Boolean(t)),
                   badge: VISIBILITY_LABELS[p.visibility],
                   memo: p.memo || '한줄 메모를 남겨 친구와 나눠 보세요',
                   avatars,
@@ -436,6 +464,13 @@ export function WelcomeScreen({
                   name: shortPlaceTitle(f.name),
                   category: f.category,
                   meta,
+                  address: f.address,
+                  dateLabel: f.lastActivityAt ? formatMonthDayKst(f.lastActivityAt) : null,
+                  tags: [
+                    f.region,
+                    f.category && f.category !== '기타' ? f.category : null,
+                    '친구 추천',
+                  ].filter((t): t is string => Boolean(t)),
                   badge: `${f.friendName} 공유`,
                   memo: f.memo || `${f.friendName}님이 공유한 맛집`,
                   avatars: [

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { AvatarGroup, type AvatarGroupItem } from '@/components/ui/AvatarGroup';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
+import { SketchPin } from '@/components/ui/SketchIcons';
 
 export type SwipeDeckCardData = {
   id: string;
@@ -12,6 +13,9 @@ export type SwipeDeckCardData = {
   name: string;
   category: string;
   meta: string;
+  address?: string | null;
+  dateLabel?: string | null;
+  tags?: string[];
   badge: string;
   memo: string;
   avatars: AvatarGroupItem[];
@@ -314,7 +318,7 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
         role="region"
         aria-label="맛집 스와이프 카드 덱 (좌우 드래그 또는 방향키)"
         aria-live="polite"
-        className="relative h-[206px] w-full max-w-[340px] select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+        className="relative h-[222px] w-full max-w-[340px] select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
       >
         {items.map((item, idx) => (
           <article
@@ -324,19 +328,19 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
             }}
             aria-label={`${item.name}, ${item.meta}`}
             style={{ touchAction: 'none', willChange: 'transform', cursor: 'grab' }}
-            className="absolute inset-x-0 top-0 flex h-[176px] flex-col justify-between overflow-hidden rounded-[20px] border border-white/15 bg-surface/95 p-3 shadow-lg backdrop-blur-md"
+            className="absolute inset-x-0 top-0 flex h-[192px] flex-col justify-between gap-2 overflow-hidden rounded-[20px] border border-white/15 bg-surface/95 p-3 shadow-lg backdrop-blur-md"
           >
             {/* 상단 그레인 메쉬 프리뷰 바 */}
             <div
-              className="relative flex h-[64px] items-center justify-between gap-2 overflow-hidden rounded-[13px] px-3"
+              className="relative flex h-[56px] shrink-0 items-center justify-between gap-2 overflow-hidden rounded-[13px] px-3"
               style={{ background: MESH_BACKGROUNDS[item.toneIndex % MESH_BACKGROUNDS.length] }}
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/35 text-[#f2b84b] backdrop-blur-sm">
-                  <SketchCategoryIcon category={item.category} size={19} />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/35 text-[#f2b84b] backdrop-blur-sm">
+                  <SketchCategoryIcon category={item.category} size={18} />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-bold leading-tight text-[#f7f4ee]">
+                  <p className="truncate text-[14px] font-bold leading-tight text-[#f7f4ee]">
                     {item.name}
                   </p>
                   <p className="mt-0.5 truncate text-[11px] font-medium text-[#e5e0d6]/85">
@@ -349,8 +353,33 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
               </span>
             </div>
 
-            {/* 하단 아바타 그룹 + 말풍선 한줄 메모 */}
-            <div className="flex items-end gap-2.5 px-0.5 pb-0.5">
+            {/* 중간: 도로명 주소 · 최근 기록일 + 태그 칩 */}
+            <div className="flex flex-col gap-1.5 px-0.5">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="flex min-w-0 items-center gap-1 font-medium text-ink-muted">
+                  <SketchPin size={12} className="shrink-0 text-brand" />
+                  <span className="truncate">{item.address || item.meta}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-ink-muted">
+                  {item.dateLabel ? `최근 ${item.dateLabel}` : `${idx + 1}/${items.length}`}
+                </span>
+              </div>
+              {item.tags && item.tags.length > 0 ? (
+                <div className="flex items-center gap-1.5 overflow-hidden">
+                  {item.tags.slice(0, 3).map((tag) => (
+                    <span
+                      key={tag}
+                      className="shrink-0 rounded-full border border-line/70 bg-surface-2/80 px-2 py-0.5 text-[10px] font-semibold leading-none text-ink-muted"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            {/* 하단 아바타 그룹 + 최대 2줄 말풍선 한줄 메모 */}
+            <div className="flex items-end gap-2.5 px-0.5">
               <div className="mb-1 shrink-0">
                 <AvatarGroup
                   items={item.avatars}
@@ -360,12 +389,12 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
                   label="참여자"
                 />
               </div>
-              <div className="relative min-w-0 flex-1 rounded-[16px] rounded-bl-[4px] border border-line/80 bg-surface-2/90 px-3 py-2 shadow-sm">
+              <div className="relative min-w-0 flex-1 rounded-[15px] rounded-bl-[4px] border border-line/80 bg-surface-2/90 px-3 py-1.5 shadow-sm">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -left-[5px] bottom-2.5 h-2.5 w-2.5 rotate-45 border-b border-l border-line/80 bg-surface-2"
+                  className="pointer-events-none absolute -left-[5px] bottom-2 h-2.5 w-2.5 rotate-45 border-b border-l border-line/80 bg-surface-2"
                 />
-                <p className="relative truncate text-[12px] font-medium leading-[1.35] text-ink/95">
+                <p className="relative line-clamp-2 break-keep text-[11.5px] font-medium leading-[1.35] text-ink/95">
                   {item.memo}
                 </p>
               </div>

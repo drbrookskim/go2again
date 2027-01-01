@@ -19,6 +19,8 @@ export type HomeMyPlacePreview = {
   name: string;
   category: string;
   region: string | null;
+  address: string | null;
+  lastActivityAt: string | null;
   visibility: Visibility;
   memo: string | null;
   memos: HomeMemoAuthor[];
@@ -29,6 +31,8 @@ export type HomeFriendPlacePreview = {
   name: string;
   category: string;
   region: string | null;
+  address: string | null;
+  lastActivityAt: string | null;
   friendName: string;
   friendImage: string | null;
   memo: string | null;
@@ -100,6 +104,8 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
         name: v.place.name,
         category: v.place.category,
         region: formatPlaceRegion(toArea(v.place.area), v.place.address),
+        address: v.place.address ?? null,
+        lastActivityAt: v.occurredAt.toISOString(),
         visibility: visByPlace.get(v.placeId) ?? accountVis,
         memo,
         memos: memo
@@ -123,6 +129,8 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
         name: s.place.name,
         category: s.place.category,
         region: formatPlaceRegion(toArea(s.place.area), s.place.address),
+        address: s.place.address ?? null,
+        lastActivityAt: s.savedAt.toISOString(),
         visibility: visByPlace.get(s.placeId) ?? accountVis,
         memo: null,
         memos: [],
@@ -235,6 +243,8 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
       name: v.place.name,
       category: v.place.category,
       region: formatPlaceRegion(toArea(v.place.area), v.place.address),
+      address: v.place.address ?? null,
+      lastActivityAt: v.occurredAt.toISOString(),
       friendName: friend.name,
       friendImage: friend.image ?? null,
       memo: v.memo?.trim() || null,
