@@ -217,6 +217,7 @@ export function FriendMapScreen({ userId }: { userId: string }) {
                 items={items}
                 ariaLabel={`${q.data.friend.name}의 공유한 맛집 목록`}
                 viewMode={viewMode}
+                mode="friend"
                 onOpenMemos={(place) => openMemoSheet(place)}
               />
             </div>

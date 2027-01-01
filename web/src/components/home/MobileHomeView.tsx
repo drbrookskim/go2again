@@ -232,10 +232,12 @@ function FlipPlaceCard({
   place,
   userImage,
   onOpenMemos,
+  mode = 'my',
 }: {
   place: CirclePlace;
   userImage?: string | null;
   onOpenMemos: (place: CirclePlace) => void;
+  mode?: 'my' | 'friend';
 }) {
   const [flipped, setFlipped] = useState(false);
   const displayName = shortPlaceTitle(place.name);
@@ -437,19 +439,21 @@ function FlipPlaceCard({
           </div>
 
           <dl className="flex flex-1 flex-col justify-center gap-[var(--spacing-02)] py-[var(--spacing-02)]">
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-[11px] font-semibold text-ink-muted">MY 등록</dt>
-              {place.myRegistered === false ? (
-                <dd className="inline-flex items-center rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-ink-muted">
-                  MY 미등록
-                </dd>
-              ) : (
-                <dd className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
-                  <span aria-hidden="true">✓</span>
-                  <span>MY 등록됨</span>
-                </dd>
-              )}
-            </div>
+            {mode === 'my' ? (
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-[11px] font-semibold text-ink-muted">MY 등록</dt>
+                {place.myRegistered === false ? (
+                  <dd className="inline-flex items-center rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+                    MY 미등록
+                  </dd>
+                ) : (
+                  <dd className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
+                    <span aria-hidden="true">✓</span>
+                    <span>MY 등록됨</span>
+                  </dd>
+                )}
+              </div>
+            ) : null}
             <div className="flex flex-col gap-0.5">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-[11px] font-semibold text-ink-muted">공개 범위</dt>
@@ -469,14 +473,16 @@ function FlipPlaceCard({
             </div>
           </dl>
 
-          <Link
-            href={`/places/${encodeURIComponent(place.placeId)}`}
-            tabIndex={flipped ? 0 : -1}
-            onClick={(e) => e.stopPropagation()}
-            className="inline-flex min-h-8 w-full cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-brand/45 bg-brand-soft px-3 text-[11px] font-bold text-brand transition hover:bg-brand hover:text-brand-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            상세 · 설정 변경 →
-          </Link>
+          {mode === 'my' ? (
+            <Link
+              href={`/places/${encodeURIComponent(place.placeId)}`}
+              tabIndex={flipped ? 0 : -1}
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex min-h-8 w-full cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-brand/45 bg-brand-soft px-3 text-[11px] font-bold text-brand transition hover:bg-brand hover:text-brand-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              상세 · 설정 변경 →
+            </Link>
+          ) : null}
         </article>
       </div>
     </li>
@@ -489,12 +495,14 @@ export function PlaceBubbleGrid({
   viewMode,
   userImage,
   onOpenMemos,
+  mode = 'my',
 }: {
   items: CirclePlace[];
   ariaLabel: string;
   viewMode: ViewMode;
   userImage?: string | null;
   onOpenMemos: (place: CirclePlace) => void;
+  mode?: 'my' | 'friend';
 }) {
   if (viewMode === 'list') {
     return (
@@ -595,6 +603,7 @@ export function PlaceBubbleGrid({
           place={place}
           userImage={userImage}
           onOpenMemos={onOpenMemos}
+          mode={mode}
         />
       ))}
     </ul>
