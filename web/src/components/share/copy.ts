@@ -29,5 +29,5 @@ export const CHANGE_FAILED = '바꾸지 못했어요';
 export const SHARE_LINK_LABEL = '공유한 내 맛집 지도 링크';
 
 // 6-b
-export const friendMapTitle = (name: string) => `${name}의 공유한 내 맛집`;
+export const friendMapTitle = (name: string) => `${name}'s 공유 맛집`;
 export const FRIEND_MAP_EMPTY = '아직 볼 수 있는 기록이 없어요';
