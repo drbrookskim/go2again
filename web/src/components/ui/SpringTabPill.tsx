@@ -1,5 +1,5 @@
 'use client';
-// Elastic Dual-Spring Tab Pill (leading edge stiff k=620 c=40, trailing edge soft k=170 c=19)
+// Elastic Dual-Spring Tab Pill (leading edge stiff k=620 c=40, trailing edge soft k=150 c=17)
 // - 선택 이동 시 앞쪽 모서리가 먼저 뻗고 뒤쪽 모서리가 따라오며 탄성 있게 늘어나는 알약 인디케이터
 // - 안정화(settled) 시 rAF 루프를 자동 중단해 유휴 CPU/배터리 사용량 0% 유지
 // - role="tablist"(방향키·Home·End 탐색) 및 role="group"(aria-pressed) 모두 지원
@@ -47,18 +47,28 @@ export function SpringTabPill<T extends string>({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pillRef = useRef<HTMLSpanElement | null>(null);
   const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const springsRef = useRef<{ a: Spring; b: Spring; curIdx: number; raf: number; initialized: boolean }>({
+  const activeIdx = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
+  const activeIdxRef = useRef(activeIdx);
+  activeIdxRef.current = activeIdx;
+
+  const springsRef = useRef<{
+    a: Spring;
+    b: Spring;
+    curIdx: number;
+    raf: number;
+    initialized: boolean;
+    lastContainerWidth: number;
+  }>({
     a: { x: 0, v: 0, t: 0, k: 620, c: 40 },
     b: { x: 0, v: 0, t: 0, k: 620, c: 40 },
     curIdx: -1,
     raf: 0,
     initialized: false,
+    lastContainerWidth: 0,
   });
-
-  const activeIdx = Math.max(
-    0,
-    options.findIndex((o) => o.value === value),
-  );
 
   function startAnimation() {
     const st = springsRef.current;
@@ -131,17 +141,17 @@ export function SpringTabPill<T extends string>({
       return;
     }
 
-    // 이동 방향 앞쪽 모서리는 강하게(620/40), 뒤쪽 모서리는 부드럽게(170/19) → 탄성 스트레치
+    // 이동 방향 앞쪽 모서리는 강하게(620/40), 뒤쪽 모서리는 부드럽게(150/17) → 탄성 스트레치
     if (dir > 0) {
       st.b.k = 620;
       st.b.c = 40;
-      st.a.k = 170;
-      st.a.c = 19;
+      st.a.k = 150;
+      st.a.c = 17;
     } else {
       st.a.k = 620;
       st.a.c = 40;
-      st.b.k = 170;
-      st.b.c = 19;
+      st.b.k = 150;
+      st.b.c = 17;
     }
     startAnimation();
   }
@@ -151,11 +161,17 @@ export function SpringTabPill<T extends string>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIdx, options.length]);
 
+  // 컨테이너 크기가 실제로 바뀔 때만 리사이즈 스냅(activeIdx 변경 시에는 rAF를 절대 취소하지 않음)
   useEffect(() => {
     const container = containerRef.current;
     if (!container || typeof ResizeObserver === 'undefined') return;
+    springsRef.current.lastContainerWidth = container.clientWidth;
+
     const ro = new ResizeObserver(() => {
-      syncPill(activeIdx, true);
+      const nextW = container.clientWidth;
+      if (nextW === springsRef.current.lastContainerWidth) return;
+      springsRef.current.lastContainerWidth = nextW;
+      syncPill(activeIdxRef.current, true);
     });
     ro.observe(container);
     return () => {
@@ -167,7 +183,7 @@ export function SpringTabPill<T extends string>({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIdx]);
+  }, []);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, idx: number) {
     if (role !== 'tablist' || options.length === 0) return;
