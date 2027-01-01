@@ -12,7 +12,7 @@ export const MAP_EMPTY = '아직 두 번 이상 다시 간 곳이 없어요';
 export const MAP_LOAD_FAILED = '지도를 불러오지 못했어요';
 
 // S-08
-export const VISIBILITY_TITLE = '공개 범위';
+export const VISIBILITY_TITLE = '친구들과의 맛집 지도';
 export const VISIBILITY_QUESTION = '공유한 내 맛집 목록을 누구에게 보여 줄까요?';
 export const VISIBILITY_OPTIONS = [
   { value: 'private', label: '나만 보기', desc: '나만 볼 수 있어요' },

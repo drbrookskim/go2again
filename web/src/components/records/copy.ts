@@ -37,7 +37,7 @@ export const REMOVE = '빼기';
 export const PICK_TITLE = '공개 맛집에서 골라보기';
 export const PICK_EMPTY_LINE = '아직 이 동네에 친구 기록이 없어요. 가본 곳을 골라 담거나 친구를 초대해 보세요';
 export const INVITE_FRIENDS = '친구 초대하기';
-export const PICK_NOTICE_1 = "체크한 곳은 기록의 '방문예정'으로 들어가요.";
+export const PICK_NOTICE_1 = "체크한 곳은 기록의 '방문예정'으로 들어가요. (MY 미등록)";
 export const PICK_NOTICE_2 = '다녀온 뒤 영수증·위치로 2번 인증하면 공유한 내 맛집이 돼요';
 export const pickButton = (n: number) => `선택한 ${n}곳 담기`;
 export const PICKING = '담는 중이에요';

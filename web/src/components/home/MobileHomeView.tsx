@@ -118,9 +118,12 @@ function resolvePlaceMemos(p: PlaceNode, meName: string): PlaceMemoEntry[] {
 
 function circlePlacesFromGraph(graph: OntologyGraph | null, meName: string): CirclePlace[] {
   if (!graph) return [];
-  // MY에는 내가 직접 등록(방문·메모·저장·담음)한 맛집만 표시한다. 친구가 단순 공유한 맛집은 '친구' 탭 하위 리스트에서 본다.
+  // MY에는 내가 직접 방문·메모했거나 MY 등록(저장)한 맛집만 표시한다.
+  // '공개 맛집에서 골라보기'로 담은 곳(plannedOrigin === 'picked')은 북마크의 '방문예정'에만 등록되고 MY에선 미등록 상태를 유지한다.
   const places = graph.nodes.filter(
-    (n): n is PlaceNode => n.kind === 'place' && (n.props.myTagged || n.props.myPlanned),
+    (n): n is PlaceNode =>
+      n.kind === 'place' &&
+      (n.props.myTagged || (n.props.myPlanned && n.props.plannedOrigin === 'saved')),
   );
   places.sort((a, b) => {
     const tDiff = TIER_ORDER[a.props.tier] - TIER_ORDER[b.props.tier];

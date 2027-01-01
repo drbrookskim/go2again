@@ -41,9 +41,9 @@ export default function MePage() {
                 <SketchShield size={20} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-bold leading-[1.3] text-ink">공유 링크 · 위치 안내</p>
+                <p className="text-sm font-bold leading-[1.3] text-ink">친구들과의 맛집 지도</p>
                 <p className="mt-[var(--spacing-01)] text-[12px] font-medium leading-[1.35] text-ink-muted">
-                  공유한 내 맛집 지도 링크 만들기 및 안내
+                  공유 링크 만들기 · 위치 안내
                 </p>
               </div>
             </div>

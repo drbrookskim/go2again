@@ -15,6 +15,7 @@ import { SketchArrowLeft, SketchArrowRight, SketchFriends, SketchPin } from '@/c
 import { isOneOf, MVP_AREAS } from '@/domain/constants';
 import { formatPlaceRegion } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
+import { markDataMutated } from '@/lib/mutation-sync';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { Area, MvpArea, PickRequest, PickResult, SeedPlacesResult, SeederPlacesResult } from '@/types/api';
 import * as T from './copy';
@@ -173,6 +174,7 @@ function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => voi
       body: { placeIds: Array.from(picked) } satisfies PickRequest,
     });
     if (r.ok) {
+      markDataMutated();
       router.push(AFTER_PICK);
       return;
     }

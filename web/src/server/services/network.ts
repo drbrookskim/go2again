@@ -202,14 +202,15 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
     }
   }
 
+  // 'MY 등록(saved)'이 '공개 맛집에서 골라보기(picked)'보다 우선하도록 mySaves를 먼저 넣는다.
   const plans: RawPlanInput[] = [];
-  for (const s of myPickedStats) {
-    registerPlace(s.place);
-    plans.push({ userId, placeId: s.placeId, origin: 'picked' });
-  }
   for (const s of mySaves) {
     registerPlace(s.place);
     plans.push({ userId, placeId: s.placeId, origin: 'saved' });
+  }
+  for (const s of myPickedStats) {
+    registerPlace(s.place);
+    plans.push({ userId, placeId: s.placeId, origin: 'picked' });
   }
 
   return buildOntologyGraph({
