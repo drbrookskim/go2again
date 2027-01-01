@@ -137,7 +137,8 @@ function circlePlacesFromGraph(graph: OntologyGraph | null, meName: string): Cir
     name: p.label,
     category: p.props.category,
     areaLabel: p.props.areaLabel || null,
-    highlighted: p.props.tier === 'shared' || p.props.tier === 'hub',
+    highlighted:
+      (p.props.tier === 'shared' || p.props.tier === 'hub') && p.props.myVisibility !== 'private',
     tierLabel: p.props.tier === 'hub' ? '공동 허브' : p.props.tier === 'shared' ? '공동 맛집' : null,
     visibility: p.props.myVisibility,
     memos: resolvePlaceMemos(p, meName),
