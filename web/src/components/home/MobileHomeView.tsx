@@ -27,6 +27,12 @@ const VISIBILITY_LABELS: Record<Visibility, string> = {
   link: '전체공개',
 };
 
+const VISIBILITY_DESCS: Record<Visibility, string> = {
+  private: '나만 볼 수 있어요',
+  friends: '맞팔 친구에게 공개돼요',
+  link: '누구나 볼 수 있어요',
+};
+
 const ALL_TAB = '__all__';
 const AUTO_CAT_PREFIX = 'cat:';
 const VIEW_MODE_KEY = 'dg_my_view_mode';
@@ -221,6 +227,255 @@ function shortPlaceTitle(name: string): string {
   return stripped || name.trim();
 }
 
+function FlipPlaceCard({
+  place,
+  userImage,
+  onOpenMemos,
+}: {
+  place: CirclePlace;
+  userImage?: string | null;
+  onOpenMemos: (place: CirclePlace) => void;
+}) {
+  const [flipped, setFlipped] = useState(false);
+  const displayName = shortPlaceTitle(place.name);
+  const branchMatch = place.name.match(/\(([^)]+)\)\s*$/);
+  const branch = branchMatch ? branchMatch[1] : null;
+  const categoryText =
+    place.category.trim() && place.category.trim() !== '기타' ? place.category.trim() : null;
+  const subMeta = [place.areaLabel, categoryText, branch].filter(Boolean).join(' · ');
+  const latestMemo = place.memos[0] ?? null;
+  const effectiveVis: Visibility = place.visibility ?? 'friends';
+  const badgeText = place.visibility
+    ? VISIBILITY_LABELS[place.visibility]
+    : place.tierLabel ?? categoryText;
+  const badgeHighlighted = place.visibility
+    ? place.visibility !== 'private'
+    : Boolean(place.tierLabel);
+
+  const borderTone = place.highlighted
+    ? 'border-brand/55 bg-brand-soft/45 shadow-sm hover:border-brand'
+    : 'border-line bg-surface shadow-[0_6px_16px_-12px_rgba(23,22,20,0.18)] hover:border-brand/50';
+
+  return (
+    <li className="flex min-w-0 [perspective:1000px]">
+      <div
+        data-testid={`mobile-place-bubble-${place.placeId}`}
+        className={`relative min-h-[164px] w-full min-w-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] motion-reduce:transition-none ${
+          flipped ? '[transform:rotateY(180deg)]' : ''
+        }`}
+      >
+        {/* 앞면 */}
+        <article
+          aria-hidden={flipped}
+          className={`group/card relative flex h-full min-h-[164px] w-full min-w-0 flex-col justify-between overflow-visible rounded-[var(--radius-control)] border text-left transition-all duration-200 [backface-visibility:hidden] [-webkit-backface-visibility:hidden] hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_rgba(0,0,0,0.45)] focus-within:ring-2 focus-within:ring-brand/50 ${borderTone} ${
+            flipped ? 'pointer-events-none' : ''
+          }`}
+        >
+          {/* Card Media: 상단 비주얼 스트립 + 카테고리 메달리온 + 뒤집기 버튼(공유 배지) */}
+          <div
+            onClick={() => setFlipped(true)}
+            className={`relative flex h-[54px] w-full cursor-pointer items-center justify-between gap-[var(--spacing-02)] overflow-hidden rounded-t-[calc(var(--radius-control)-1px)] border-b border-line/50 px-[var(--spacing-04)] ${
+              place.highlighted
+                ? 'bg-gradient-to-br from-brand/20 via-brand-soft/60 to-surface-2/40'
+                : 'bg-gradient-to-br from-surface-2/90 via-surface-2/55 to-surface/60'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-2 -right-2 text-brand opacity-[0.08] transition-transform duration-300 group-hover/card:scale-110"
+            >
+              <SketchCategoryIcon category={place.category} size={52} strokeWidth={1.2} />
+            </span>
+            <span
+              aria-hidden="true"
+              className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-200 group-hover/card:scale-105 ${
+                place.highlighted ? 'place-medallion-featured' : 'place-medallion'
+              }`}
+            >
+              <span className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
+              <SketchCategoryIcon
+                category={place.category}
+                size={17}
+                strokeWidth={1.55}
+                className="place-medallion-icon relative transition-colors duration-200"
+              />
+            </span>
+            <button
+              type="button"
+              tabIndex={flipped ? -1 : 0}
+              aria-pressed={flipped}
+              aria-label={`${place.name} 카드 뒤집어 등록·공개 정보 보기`}
+              title="탭해서 뒷면 보기"
+              onClick={(e) => {
+                e.stopPropagation();
+                setFlipped(true);
+              }}
+              className={`relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-[var(--radius-nested)] border px-1.5 py-1 text-[10px] font-bold leading-none transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
+                badgeHighlighted
+                  ? 'border-brand/40 bg-brand-soft text-brand hover:border-brand'
+                  : 'border-line bg-surface/90 text-ink-muted hover:border-brand/50 hover:text-ink'
+              }`}
+            >
+              {badgeText ? <span>{badgeText}</span> : null}
+              <svg
+                width="10"
+                height="10"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Card Header & Content: 제목(상세 이동 링크) + 설명(빈 공간 탭 시 뒤집기) */}
+          <div
+            onClick={() => setFlipped(true)}
+            className="flex flex-1 cursor-pointer flex-col justify-center gap-[var(--spacing-01)] px-[var(--spacing-04)] py-[var(--spacing-03)]"
+          >
+            <h3 className="line-clamp-2 break-keep text-[14px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
+              <Link
+                href={`/places/${encodeURIComponent(place.placeId)}`}
+                tabIndex={flipped ? -1 : 0}
+                aria-label={`${place.name} 상세 보기`}
+                title={place.name}
+                onClick={(e) => e.stopPropagation()}
+                className="inline-block cursor-pointer transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                {displayName}
+              </Link>
+            </h3>
+            {subMeta ? (
+              <p className="truncate text-[11px] font-medium leading-[1.35] text-ink-muted">
+                {subMeta}
+              </p>
+            ) : null}
+          </div>
+
+          {/* Card Footer: 아바타 그룹 + 한줄 메모 액션 */}
+          <footer className="relative z-10 border-t border-line/60">
+            {latestMemo ? (
+              <button
+                type="button"
+                tabIndex={flipped ? -1 : 0}
+                onClick={() => onOpenMemos(place)}
+                aria-label={`${place.name} 한줄 메모 모두 보기 (${place.memos.map((m) => m.userName).slice(0, 3).join(', ')}${place.memos.length > 3 ? ` 외 ${place.memos.length - 3}명` : ''})`}
+                className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/80 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+              >
+                <AvatarGroup
+                  items={place.memos.map((entry) => ({
+                    id: entry.userId,
+                    name: entry.userName,
+                    image: entry.userImage ?? (entry.isMe ? userImage : null),
+                    highlight: entry.isMe,
+                  }))}
+                  max={3}
+                  size="sm"
+                  reverseOrder
+                  label="메모 작성자"
+                />
+                <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
+                  {latestMemo.memo}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                tabIndex={flipped ? -1 : 0}
+                onClick={() => onOpenMemos(place)}
+                aria-label={`${place.name} 한줄 메모 남기기`}
+                className="flex w-full cursor-pointer items-center justify-between gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] bg-surface-2/25 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left text-[11px] font-medium leading-[1.35] text-ink-muted transition hover:bg-surface-2/70 hover:text-brand active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+              >
+                <span className="truncate">+ 한줄 메모 남기기</span>
+              </button>
+            )}
+          </footer>
+        </article>
+
+        {/* 뒷면: MY 등록 여부 + 공개 범위 + 상세 보기 */}
+        <article
+          aria-hidden={!flipped}
+          onClick={() => setFlipped(false)}
+          className={`absolute inset-0 flex h-full w-full cursor-pointer flex-col justify-between overflow-hidden rounded-[var(--radius-control)] border border-brand/55 bg-surface p-[var(--spacing-04)] text-left shadow-md [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)] ${
+            flipped ? '' : 'pointer-events-none'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-line/60 pb-[var(--spacing-02)]">
+            <span className="min-w-0 truncate text-xs font-bold text-ink">{displayName}</span>
+            <button
+              type="button"
+              tabIndex={flipped ? 0 : -1}
+              aria-label={`${place.name} 앞면 보기`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setFlipped(false);
+              }}
+              className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2 text-ink-muted transition hover:border-brand/60 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+          </div>
+
+          <dl className="flex flex-1 flex-col justify-center gap-[var(--spacing-02)] py-[var(--spacing-02)]">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-[11px] font-semibold text-ink-muted">MY 등록</dt>
+              <dd className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
+                <span aria-hidden="true">✓</span>
+                <span>MY 등록됨</span>
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-[11px] font-semibold text-ink-muted">공개 범위</dt>
+                <dd
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    effectiveVis === 'private'
+                      ? 'border-line bg-surface-2 text-ink-muted'
+                      : 'border-brand/40 bg-brand-soft text-brand'
+                  }`}
+                >
+                  {VISIBILITY_LABELS[effectiveVis]}
+                </dd>
+              </div>
+              <p className="text-right text-[10px] font-medium leading-tight text-ink-muted">
+                {VISIBILITY_DESCS[effectiveVis]}
+              </p>
+            </div>
+          </dl>
+
+          <Link
+            href={`/places/${encodeURIComponent(place.placeId)}`}
+            tabIndex={flipped ? 0 : -1}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex min-h-8 w-full cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-brand/45 bg-brand-soft px-3 text-[11px] font-bold text-brand transition hover:bg-brand hover:text-brand-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            상세 · 설정 변경 →
+          </Link>
+        </article>
+      </div>
+    </li>
+  );
+}
+
 function PlaceBubbleGrid({
   items,
   ariaLabel,
@@ -327,128 +582,14 @@ function PlaceBubbleGrid({
       aria-label={ariaLabel}
       className="grid grid-cols-2 gap-[var(--spacing-04)] p-[var(--spacing-04)] pb-[var(--spacing-05)]"
     >
-      {items.map((place) => {
-        const displayName = shortPlaceTitle(place.name);
-        const branchMatch = place.name.match(/\(([^)]+)\)\s*$/);
-        const branch = branchMatch ? branchMatch[1] : null;
-        const categoryText =
-          place.category.trim() && place.category.trim() !== '기타' ? place.category.trim() : null;
-        const subMeta = [place.areaLabel, categoryText, branch].filter(Boolean).join(' · ');
-        const latestMemo = place.memos[0] ?? null;
-        const badgeText = place.visibility
-          ? VISIBILITY_LABELS[place.visibility]
-          : place.tierLabel ?? categoryText;
-        const badgeHighlighted = place.visibility
-          ? place.visibility !== 'private'
-          : Boolean(place.tierLabel);
-
-        return (
-          <li key={place.placeId} className="flex min-w-0">
-            <article
-              data-testid={`mobile-place-bubble-${place.placeId}`}
-              className={`group/card relative flex min-h-[156px] w-full min-w-0 flex-col justify-between overflow-visible rounded-[var(--radius-control)] border text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_rgba(0,0,0,0.45)] focus-within:ring-2 focus-within:ring-brand/50 ${
-                place.highlighted
-                  ? 'border-brand/55 bg-brand-soft/45 shadow-sm hover:border-brand'
-                  : 'border-line bg-surface shadow-[0_6px_16px_-12px_rgba(23,22,20,0.18)] hover:border-brand/50'
-              }`}
-            >
-              {/* Card Media: 상단 비주얼 스트립 + 카테고리 메달리온 + 공유 상태 배지 */}
-              <div
-                aria-hidden="true"
-                className={`relative flex h-[54px] w-full items-center justify-between gap-[var(--spacing-02)] overflow-hidden rounded-t-[calc(var(--radius-control)-1px)] border-b border-line/50 px-[var(--spacing-04)] ${
-                  place.highlighted
-                    ? 'bg-gradient-to-br from-brand/20 via-brand-soft/60 to-surface-2/40'
-                    : 'bg-gradient-to-br from-surface-2/90 via-surface-2/55 to-surface/60'
-                }`}
-              >
-                <span className="pointer-events-none absolute -bottom-2 -right-2 text-brand opacity-[0.08] transition-transform duration-300 group-hover/card:scale-110">
-                  <SketchCategoryIcon category={place.category} size={52} strokeWidth={1.2} />
-                </span>
-                <span
-                  className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-200 group-hover/card:scale-105 ${
-                    place.highlighted ? 'place-medallion-featured' : 'place-medallion'
-                  }`}
-                >
-                  <span className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
-                  <SketchCategoryIcon
-                    category={place.category}
-                    size={17}
-                    strokeWidth={1.55}
-                    className="place-medallion-icon relative transition-colors duration-200"
-                  />
-                </span>
-                {badgeText ? (
-                  <span
-                    className={`relative shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                      badgeHighlighted
-                        ? 'border-brand/35 bg-brand-soft text-brand'
-                        : 'border-line bg-surface/85 text-ink-muted'
-                    }`}
-                  >
-                    {badgeText}
-                  </span>
-                ) : null}
-              </div>
-
-              {/* Card Header & Content: 제목(전체 카드 클릭 스트레치 링크) + 상세 설명 */}
-              <div className="flex flex-1 flex-col justify-center gap-[var(--spacing-01)] px-[var(--spacing-04)] py-[var(--spacing-03)]">
-                <h3 className="line-clamp-2 break-keep text-[14px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
-                  <Link
-                    href={`/places/${encodeURIComponent(place.placeId)}`}
-                    aria-label={`${place.name} 상세 보기`}
-                    title={place.name}
-                    className="cursor-pointer transition-colors group-hover/card:text-brand after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-                  >
-                    {displayName}
-                  </Link>
-                </h3>
-                {subMeta ? (
-                  <p className="truncate text-[11px] font-medium leading-[1.35] text-ink-muted">
-                    {subMeta}
-                  </p>
-                ) : null}
-              </div>
-
-              {/* Card Footer: 아바타 그룹 + 한줄 메모 액션(스트레치 링크 위 z-10 배치) */}
-              <footer className="relative z-10 border-t border-line/60">
-                {latestMemo ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenMemos(place)}
-                    aria-label={`${place.name} 한줄 메모 모두 보기 (${place.memos.map((m) => m.userName).slice(0, 3).join(', ')}${place.memos.length > 3 ? ` 외 ${place.memos.length - 3}명` : ''})`}
-                    className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/80 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
-                  >
-                    <AvatarGroup
-                      items={place.memos.map((entry) => ({
-                        id: entry.userId,
-                        name: entry.userName,
-                        image: entry.userImage ?? (entry.isMe ? userImage : null),
-                        highlight: entry.isMe,
-                      }))}
-                      max={3}
-                      size="sm"
-                      reverseOrder
-                      label="메모 작성자"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
-                      {latestMemo.memo}
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onOpenMemos(place)}
-                    aria-label={`${place.name} 한줄 메모 남기기`}
-                    className="flex w-full cursor-pointer items-center justify-between gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] bg-surface-2/25 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left text-[11px] font-medium leading-[1.35] text-ink-muted transition hover:bg-surface-2/70 hover:text-brand active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
-                  >
-                    <span className="truncate">+ 한줄 메모 남기기</span>
-                  </button>
-                )}
-              </footer>
-            </article>
-          </li>
-        );
-      })}
+      {items.map((place) => (
+        <FlipPlaceCard
+          key={place.placeId}
+          place={place}
+          userImage={userImage}
+          onOpenMemos={onOpenMemos}
+        />
+      ))}
     </ul>
   );
 }
