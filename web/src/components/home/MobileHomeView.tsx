@@ -2,7 +2,8 @@
 // 모바일 전용 홈 화면 — IBM Carbon 간격 토큰($spacing-01~$spacing-13) + 7대 UI 기준 반영:
 // 하이어라키(단일 초점 CTA) · 기준선 정렬 · 반경 토큰 · 명도 대비 · 타입 스케일 · 여백 분리 · 버튼 어포던스.
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useToast } from '@/components/feedback/ToastProvider';
 import { NewCollectionSheet } from '@/components/records/NewCollectionSheet';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
@@ -446,6 +447,8 @@ function PlaceBubbleGrid({
 
 export function MobileHomeView({
   userName = null,
+  userHandle = null,
+  userBio = null,
   userImage = null,
   initialCollections,
   graph,
@@ -454,6 +457,8 @@ export function MobileHomeView({
   onRetryGraph,
 }: {
   userName?: string | null;
+  userHandle?: string | null;
+  userBio?: string | null;
   userImage?: string | null;
   initialCollections?: CollectionsResult;
   graph: OntologyGraph | null;
@@ -461,6 +466,7 @@ export function MobileHomeView({
   graphErrorKind?: ApiFailureKind;
   onRetryGraph: () => void;
 }) {
+  const { showToast } = useToast();
   const [mountMutation] = useState(() => getMutationVersion());
   const collectionsQuery = useApiQuery<CollectionsResult>('/api/collections', {
     initialData: initialCollections,
@@ -471,10 +477,60 @@ export function MobileHomeView({
   const [createdVersion, setCreatedVersion] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [profileName, setProfileName] = useState(userName?.trim() ?? '');
+  const [profileBio, setProfileBio] = useState(userBio?.trim() ?? '');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [bioDraft, setBioDraft] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [memoSheetPlace, setMemoSheetPlace] = useState<CirclePlace | null>(null);
   const [sheetMemoDraft, setSheetMemoDraft] = useState('');
   const [sheetMemoSaving, setSheetMemoSaving] = useState(false);
   const [sheetMemoError, setSheetMemoError] = useState<string | null>(null);
+  const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  useEffect(() => {
+    setProfileName(userName?.trim() ?? '');
+  }, [userName]);
+
+  useEffect(() => {
+    setProfileBio(userBio?.trim() ?? '');
+  }, [userBio]);
+
+  function openProfileEditor() {
+    setNameDraft(profileName);
+    setBioDraft(profileBio);
+    setProfileError(null);
+    setEditingProfile(true);
+  }
+
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (profileSaving) return;
+    const nextName = nameDraft.trim();
+    const nextBio = bioDraft.trim();
+    if (!nextName) {
+      setProfileError('이름을 입력해 주세요.');
+      return;
+    }
+    setProfileSaving(true);
+    setProfileError(null);
+    const r = await apiFetch<{ name: string; handle: string; bio: string | null }>('/api/me/profile', {
+      method: 'PATCH',
+      body: { name: nextName, bio: nextBio },
+    });
+    setProfileSaving(false);
+    if (!r.ok) {
+      setProfileError('프로필을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    setProfileName(r.data.name);
+    setProfileBio(r.data.bio ?? '');
+    setEditingProfile(false);
+    showToast('프로필을 저장했어요');
+    markDataMutated();
+  }
 
   function openMemoSheet(place: CirclePlace) {
     const mine = place.memos.find((m) => m.isMe);
@@ -547,7 +603,9 @@ export function MobileHomeView({
     () => (collectionsQuery.status === 'success' ? collectionsQuery.data.items : []),
     [collectionsQuery],
   );
-  const trimmedName = userName?.trim() ?? '';
+  const trimmedName = profileName.trim();
+  const displayHandle = userHandle?.trim() || null;
+  const displayBio = profileBio.trim() || '내 진짜 맛집을 모아 두고 친구와 한줄 메모를 나눠요';
   const allPlaces = useMemo(() => circlePlacesFromGraph(graph, trimmedName), [graph, trimmedName]);
   const memosByPlaceId = useMemo(() => {
     const map = new Map<string, PlaceMemoEntry[]>();
@@ -588,32 +646,74 @@ export function MobileHomeView({
   const initial = trimmedName ? Array.from(trimmedName)[0] : '';
   const accountLabel = trimmedName ? `${trimmedName} 계정 · 설정으로 이동` : '계정 · 설정으로 이동';
 
+  const tabItems = useMemo(
+    () => [
+      { id: ALL_TAB, label: '전체' },
+      ...autoCategories.map((cat) => ({ id: `${AUTO_CAT_PREFIX}${cat}`, label: cat })),
+      ...collections.map((c) => ({ id: c.collectionId, label: c.name })),
+    ],
+    [autoCategories, collections],
+  );
+
+  function activateTab(id: string, focusTab = false) {
+    setActiveTab(id);
+    if (focusTab) {
+      const btn = tabRefs.current.get(id);
+      if (btn) {
+        btn.focus();
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+    }
+  }
+
+  function handleTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (tabItems.length === 0) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = tabItems[(index + 1) % tabItems.length];
+      activateTab(next.id, true);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = tabItems[(index - 1 + tabItems.length) % tabItems.length];
+      activateTab(prev.id, true);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      activateTab(tabItems[0].id, true);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      activateTab(tabItems[tabItems.length - 1].id, true);
+    }
+  }
+
+  const activeTabDomId = `my-tab-${encodeURIComponent(activeTab)}`;
+
   return (
     <div
       data-testid="mobile-home-view"
-      className="flex h-[calc(100dvh-var(--spacing-11)-env(safe-area-inset-top)-var(--bottom-safe))] min-h-[460px] flex-col gap-[var(--spacing-05)] px-[var(--spacing-05)] pt-[var(--spacing-04)]"
+      className="flex h-[calc(100dvh-var(--spacing-11)-env(safe-area-inset-top)-var(--bottom-safe))] min-h-[520px] flex-col gap-[var(--spacing-04)] px-[var(--spacing-05)] pt-[var(--spacing-04)]"
     >
-      {/* 상단 카드 — 다른 탭(PageHero)과 동일한 좌표·표면·diner-glow·ThemeToggle 기준선 싱크 */}
-      <header className="relative shrink-0 rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-05)] text-ink">
-        <div
-          aria-hidden="true"
-          className="diner-glow pointer-events-none absolute inset-0 overflow-hidden rounded-[var(--radius-panel)] opacity-70"
-        />
-        <div className="relative">
-          <div className="flex items-center justify-between gap-[var(--spacing-03)]">
-            <p className="flex min-w-0 items-center gap-[var(--spacing-03)] font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
-              <span aria-hidden="true" className="amber-dot inline-block h-[var(--spacing-03)] w-[var(--spacing-03)] shrink-0 rounded-full bg-brand" />
-              <span className="truncate">MY · PLACES</span>
+      {/* 상단 프로필 카드 — 커버 · 오버랩 아바타 · 이름/@핸들 · 소개 · 숫자 요약 · 편집 버튼 */}
+      <header className="soft-card relative shrink-0 overflow-hidden rounded-[var(--radius-panel)] text-ink">
+        {/* 커버 배너 */}
+        <div className="relative h-[60px] w-full overflow-hidden bg-gradient-to-br from-brand/25 via-surface-2 to-accent/15">
+          <div aria-hidden="true" className="diner-glow pointer-events-none absolute inset-0 opacity-85" />
+          <div className="relative flex items-center justify-between gap-[var(--spacing-03)] px-[var(--spacing-04)] pt-[var(--spacing-03)]">
+            <p className="flex min-w-0 items-center gap-[var(--spacing-02)] font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-brand">
+              <span aria-hidden="true" className="amber-dot inline-block h-2 w-2 shrink-0 rounded-full bg-brand" />
+              <span className="truncate">MY · PROFILE</span>
             </p>
             <ThemeToggle compact />
           </div>
+        </div>
 
-          <div className="mt-[var(--spacing-03)] flex flex-col items-center">
+        {/* 아바타(커버 하단 경계 오버랩) + 소유자 편집 버튼 */}
+        <div className="px-[var(--spacing-04)] pb-[var(--spacing-04)]">
+          <div className="flex items-end justify-between gap-[var(--spacing-03)]">
             <Link
               href="/me"
               aria-label={accountLabel}
               data-testid="mobile-account-icon"
-              className="group relative inline-flex h-[56px] w-[56px] cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2 text-xl font-bold leading-none text-brand transition hover:border-brand/70 hover:bg-brand-soft active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="group relative -mt-8 inline-flex h-[60px] w-[60px] shrink-0 cursor-pointer items-center justify-center rounded-full border-[3px] border-surface bg-surface-2 text-xl font-bold leading-none text-brand shadow-sm transition hover:border-brand/70 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               {userImage && !avatarFailed ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -631,19 +731,59 @@ export function MobileHomeView({
               )}
               <span
                 aria-hidden="true"
-                className="absolute bottom-0 right-0 h-[var(--spacing-04)] w-[var(--spacing-04)] rounded-full border-2 border-surface bg-emerald-500"
+                className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-surface bg-emerald-500"
               />
             </Link>
-            {trimmedName ? (
-              <span className="mt-[var(--spacing-02)] text-[12px] font-semibold leading-[1.35] text-ink">
-                {trimmedName}
-              </span>
-            ) : null}
+
+            <button
+              type="button"
+              onClick={openProfileEditor}
+              aria-label="프로필 편집"
+              className="mt-[var(--spacing-02)] inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2 px-3.5 text-xs font-bold leading-none text-ink transition hover:border-brand/60 hover:bg-brand-soft hover:text-brand active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              프로필 편집
+            </button>
           </div>
+
+          {/* 이름 · @핸들 · 소개 */}
+          <div className="mt-[var(--spacing-02)]">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <h1 className="text-base font-bold leading-[1.25] tracking-[-0.015em] text-ink">
+                {trimmedName || '내 맛집'}
+              </h1>
+              {displayHandle ? (
+                <span className="truncate font-mono text-xs font-medium text-ink-muted">
+                  @{displayHandle}
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 line-clamp-2 text-[12px] font-medium leading-[1.4] text-ink-muted">
+              {displayBio}
+            </p>
+          </div>
+
+          {/* 숫자 요약 (내 맛집 · 카테고리 · 컬렉션) */}
+          <dl
+            aria-label="내 맛집 요약"
+            className="mt-[var(--spacing-03)] flex items-center gap-[var(--spacing-05)] border-t border-line/60 pt-[var(--spacing-03)]"
+          >
+            <div className="flex items-baseline gap-1.5">
+              <dt className="text-[11px] font-medium text-ink-muted">내 맛집</dt>
+              <dd className="text-sm font-bold tabular-nums text-ink">{allPlaces.length}</dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt className="text-[11px] font-medium text-ink-muted">카테고리</dt>
+              <dd className="text-sm font-bold tabular-nums text-ink">{autoCategories.length}</dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt className="text-[11px] font-medium text-ink-muted">컬렉션</dt>
+              <dd className="text-sm font-bold tabular-nums text-ink">{collections.length}</dd>
+            </div>
+          </dl>
         </div>
       </header>
 
-      {/* Liquid Glass 필 탭 바 (가로 스크롤, 글로우 링 여백 확보) */}
+      {/* Liquid Glass 필 탭 바 (WAI-ARIA 키보드 방향키·Home·End 탐색 지원) */}
       <div className="flex min-h-0 flex-1 flex-col gap-[var(--spacing-03)]">
       <div className="flex shrink-0 items-center gap-[var(--spacing-03)]">
         <div
@@ -651,57 +791,31 @@ export function MobileHomeView({
           aria-label="내 카테고리"
           className="flex min-w-0 flex-1 items-center gap-[var(--spacing-03)] overflow-x-auto px-[var(--spacing-01)] py-[var(--spacing-02)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === ALL_TAB}
-            onClick={() => setActiveTab(ALL_TAB)}
-            className={`relative inline-flex h-[38px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-[var(--spacing-05)] text-sm leading-[1.25] transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-45 ${
-              activeTab === ALL_TAB
-                ? 'glass-pill-active font-bold text-ink'
-                : 'glass-pill font-semibold text-ink-muted hover:text-ink'
-            }`}
-          >
-            전체
-          </button>
-
-          {autoCategories.map((cat) => {
-            const tabKey = `${AUTO_CAT_PREFIX}${cat}`;
-            const selected = activeTab === tabKey;
+          {tabItems.map((tab, index) => {
+            const selected = activeTab === tab.id;
+            const domId = `my-tab-${encodeURIComponent(tab.id)}`;
             return (
               <button
-                key={tabKey}
+                key={tab.id}
+                ref={(el) => {
+                  if (el) tabRefs.current.set(tab.id, el);
+                  else tabRefs.current.delete(tab.id);
+                }}
+                id={domId}
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                onClick={() => setActiveTab(tabKey)}
+                aria-controls="my-places-panel"
+                tabIndex={selected ? 0 : -1}
+                onClick={() => activateTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={`relative inline-flex h-[38px] max-w-[144px] shrink-0 cursor-pointer items-center truncate whitespace-nowrap rounded-full px-[var(--spacing-05)] text-sm leading-[1.25] transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-45 ${
                   selected
                     ? 'glass-pill-active font-bold text-ink'
                     : 'glass-pill font-semibold text-ink-muted hover:text-ink'
                 }`}
               >
-                {cat}
-              </button>
-            );
-          })}
-
-          {collections.map((c) => {
-            const selected = activeTab === c.collectionId;
-            return (
-              <button
-                key={c.collectionId}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveTab(c.collectionId)}
-                className={`relative inline-flex h-[38px] max-w-[144px] shrink-0 cursor-pointer items-center truncate whitespace-nowrap rounded-full px-[var(--spacing-05)] text-sm leading-[1.25] transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-45 ${
-                  selected
-                    ? 'glass-pill-active font-bold text-ink'
-                    : 'glass-pill font-semibold text-ink-muted hover:text-ink'
-                }`}
-              >
-                {c.name}
+                {tab.label}
               </button>
             );
           })}
@@ -720,8 +834,11 @@ export function MobileHomeView({
 
       {/* 패널 내부 보기 전환(우측 상단 1열/2열) + 목록 영역 */}
       <div
+        id="my-places-panel"
         role="tabpanel"
-        className="luxury-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-panel)]"
+        aria-labelledby={activeTabDomId}
+        tabIndex={0}
+        className="luxury-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-panel)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <div className="flex shrink-0 items-center justify-between gap-[var(--spacing-03)] border-b border-line/60 px-[var(--spacing-04)] py-[var(--spacing-02)]">
           <span className="min-w-0 truncate text-[11px] font-bold tracking-[0.02em] text-ink-muted">
@@ -823,6 +940,77 @@ export function MobileHomeView({
         </div>
       </div>
       </div>
+
+      {editingProfile ? (
+        <Dialog
+          title="프로필 편집"
+          lead={displayHandle ? `@${displayHandle}` : undefined}
+          onClose={() => setEditingProfile(false)}
+          testId="profile-edit-sheet"
+        >
+          <form onSubmit={(e) => void saveProfile(e)} className="flex flex-col gap-[var(--spacing-04)]">
+            <div className="flex flex-col gap-[var(--spacing-02)]">
+              <label htmlFor="my-profile-name" className="text-xs font-bold text-ink">
+                이름
+              </label>
+              <input
+                id="my-profile-name"
+                type="text"
+                maxLength={20}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                placeholder="표시할 이름 (최대 20자)"
+                className="min-h-10 w-full rounded-[var(--radius-control)] border border-line bg-surface-2/50 px-3 text-sm font-medium text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+              />
+            </div>
+
+            <div className="flex flex-col gap-[var(--spacing-02)]">
+              <div className="flex items-center justify-between">
+                <label htmlFor="my-profile-bio" className="text-xs font-bold text-ink">
+                  한줄 소개
+                </label>
+                <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                  {Array.from(bioDraft).length}/100
+                </span>
+              </div>
+              <textarea
+                id="my-profile-bio"
+                rows={3}
+                maxLength={100}
+                value={bioDraft}
+                onChange={(e) => setBioDraft(e.target.value)}
+                placeholder="내 입맛이나 좋아하는 맛집 스타일을 한두 줄로 소개해 보세요"
+                className="w-full resize-none rounded-[var(--radius-control)] border border-line bg-surface-2/50 px-3 py-2 text-sm font-medium leading-[1.45] text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+              />
+            </div>
+
+            {profileError ? (
+              <p role="alert" className="text-xs font-semibold text-accent">
+                {profileError}
+              </p>
+            ) : null}
+
+            <div className="flex items-center gap-[var(--spacing-02)] pt-[var(--spacing-01)]">
+              <Button
+                type="submit"
+                variant="primary"
+                className="min-h-10 flex-1 text-xs"
+                disabled={profileSaving || !nameDraft.trim()}
+              >
+                {profileSaving ? '저장 중…' : '저장'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="min-h-10 px-5 text-xs"
+                onClick={() => setEditingProfile(false)}
+              >
+                취소
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      ) : null}
 
       {creating ? (
         <NewCollectionSheet

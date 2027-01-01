@@ -14,6 +14,7 @@ export type SessionUser = {
   userId: string;
   name: string;
   handle: string;
+  bio: string | null;
   visibility: Visibility;
   image: string | null;
   /** null이면 아직 POST /api/onboarding/complete 전 → (app) 레이아웃이 /onboarding으로 보낸다 */
@@ -27,7 +28,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (!userId) return null;
   const u = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, handle: true, image: true, visibility: true, onboardedAt: true },
+    select: { id: true, name: true, handle: true, bio: true, image: true, visibility: true, onboardedAt: true },
   });
   if (!u) return null;
   const sessionImage = typeof session?.user?.image === 'string' && session.user.image ? session.user.image : null;
@@ -35,6 +36,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     userId: u.id,
     name: u.name,
     handle: u.handle,
+    bio: u.bio ?? null,
     visibility: u.visibility as Visibility,
     image: sessionImage ?? u.image ?? null,
     onboardedAt: u.onboardedAt,

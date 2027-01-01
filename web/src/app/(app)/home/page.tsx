@@ -17,6 +17,8 @@ export default async function HomePage() {
   return (
     <HomeScreen
       userName={user.name}
+      userHandle={user.handle}
+      userBio={user.bio}
       userImage={user.image}
       initialGraph={initialGraph}
       initialCollections={initialCollections}

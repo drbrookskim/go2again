@@ -11,11 +11,15 @@ export const LAST_AREA_KEY = 'dg_last_area';
 
 export function HomeScreen({
   userName = null,
+  userHandle = null,
+  userBio = null,
   userImage = null,
   initialGraph,
   initialCollections,
 }: {
   userName?: string | null;
+  userHandle?: string | null;
+  userBio?: string | null;
   userImage?: string | null;
   initialGraph?: OntologyGraph;
   initialCollections?: CollectionsResult;
@@ -38,6 +42,8 @@ export function HomeScreen({
     <section>
       <MobileHomeView
         userName={userName}
+        userHandle={userHandle}
+        userBio={userBio}
         userImage={userImage}
         initialCollections={initialCollections}
         graph={activeGraph}
