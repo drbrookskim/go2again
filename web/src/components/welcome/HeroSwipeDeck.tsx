@@ -1,12 +1,14 @@
 'use client';
 // 홈 히어로 스와이프 덱 — 스프링 물리 기반 카드 스택(드래그·플링·키보드 방향키 지원).
 // 실제 내 MY 맛집 / 친구 공유 맛집을 카드로 보여 주며, 좌우 스와이프로 다음 카드로 순환한다.
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { AvatarGroup, type AvatarGroupItem } from '@/components/ui/AvatarGroup';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
 
 export type SwipeDeckCardData = {
   id: string;
+  href?: string | null;
   name: string;
   category: string;
   meta: string;
@@ -40,6 +42,7 @@ function stepSpring(s: Spring, dt: number) {
 }
 
 export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
+  const router = useRouter();
   const deckRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
   const saveRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -84,6 +87,9 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
     let drag: {
       c: CardState;
       id: number;
+      startX: number;
+      startY: number;
+      moved: number;
       x0: number;
       y0: number;
       lx: number;
@@ -132,6 +138,9 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
         drag = {
           c,
           id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: 0,
           x0: e.clientX - c.x.x,
           y0: e.clientY - c.y.x,
           lx: e.clientX,
@@ -160,15 +169,28 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
         drag.lx = e.clientX;
         drag.ly = e.clientY;
         drag.lt = now;
+        drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY));
         drag.c.x.t = e.clientX - drag.x0;
         drag.c.y.t = (e.clientY - drag.y0) * 0.5;
       };
 
       const onUp = (e: PointerEvent) => {
         if (!drag || e.pointerId !== drag.id) return;
-        const { c: cur, vx, vy } = drag;
+        const { c: cur, vx, vy, moved } = drag;
         drag = null;
         el.style.cursor = 'grab';
+
+        // 드래그 없이 탭(클릭)한 경우 해당 맛집 상세 페이지로 이동
+        if (moved < 8) {
+          tune(cur.x, ...BACK);
+          tune(cur.y, ...BACK);
+          cur.x.t = 0;
+          cur.y.t = 0;
+          const targetHref = items[cur.idx]?.href;
+          if (targetHref) router.push(targetHref);
+          return;
+        }
+
         const x = cur.x.t;
         const dir =
           Math.abs(x) > TH
@@ -206,6 +228,13 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         fling(1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const top = order[0];
+        const targetHref = top ? items[top.idx]?.href : null;
+        if (targetHref) {
+          e.preventDefault();
+          router.push(targetHref);
+        }
       }
     };
     deckEl?.addEventListener('keydown', onKeyDown);
@@ -268,7 +297,7 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
       deckEl?.removeEventListener('keydown', onKeyDown);
       cleanups.forEach((fn) => fn());
     };
-  }, [items]);
+  }, [items, router]);
 
   return (
     <figure
@@ -365,7 +394,7 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
       </div>
 
       <p className="text-[11px] font-medium text-[#e5e0d6]/80">
-        ← 카드를 좌우로 스와이프해 넘겨 보세요 →
+        ← 스와이프로 넘기기 · 탭해서 상세 보기 →
       </p>
     </figure>
   );

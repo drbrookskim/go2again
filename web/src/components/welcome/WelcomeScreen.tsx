@@ -305,14 +305,24 @@ export function WelcomeScreen({
                 const meta = [p.region, p.category && p.category !== '기타' ? p.category : null]
                   .filter(Boolean)
                   .join(' · ') || 'MY 맛집';
+                const avatars =
+                  p.memos.length > 0
+                    ? p.memos.map((m) => ({
+                        id: m.userId,
+                        name: m.userName,
+                        image: m.userImage,
+                        highlight: m.isMe,
+                      }))
+                    : [{ id: 'me', name: trimmedName || '나', image: userImage, highlight: true }];
                 realCards.push({
                   id: p.placeId,
+                  href: `/places/${encodeURIComponent(p.placeId)}`,
                   name: shortPlaceTitle(p.name),
                   category: p.category,
                   meta,
                   badge: VISIBILITY_LABELS[p.visibility],
                   memo: p.memo || '한줄 메모를 남겨 친구와 나눠 보세요',
-                  avatars: [{ id: 'me', name: trimmedName || '나', image: userImage, highlight: true }],
+                  avatars,
                   toneIndex: tone++,
                 });
                 if (realCards.length >= 4) break;
@@ -326,6 +336,7 @@ export function WelcomeScreen({
                   .join(' · ') || '친구 공유 맛집';
                 realCards.push({
                   id: f.placeId,
+                  href: `/places/${encodeURIComponent(f.placeId)}`,
                   name: shortPlaceTitle(f.name),
                   category: f.category,
                   meta,

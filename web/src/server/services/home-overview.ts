@@ -6,6 +6,14 @@ import { visibleToFriend } from '@/domain/privacy';
 import { prisma } from '@/server/db';
 import type { Area, Visibility } from '@/types/api';
 
+export type HomeMemoAuthor = {
+  userId: string;
+  userName: string;
+  userImage: string | null;
+  isMe: boolean;
+  memo: string;
+};
+
 export type HomeMyPlacePreview = {
   placeId: string;
   name: string;
@@ -13,6 +21,7 @@ export type HomeMyPlacePreview = {
   region: string | null;
   visibility: Visibility;
   memo: string | null;
+  memos: HomeMemoAuthor[];
 };
 
 export type HomeFriendPlacePreview = {
@@ -37,7 +46,7 @@ function toArea(raw: string): Area {
 
 export async function getHomeOverview(userId: string, db = prisma): Promise<HomeOverviewData> {
   const [me, myVisits, mySaves, myVisStats, friendships] = await Promise.all([
-    db.user.findUnique({ where: { id: userId }, select: { visibility: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, image: true, visibility: true } }),
     db.visit.findMany({
       where: { userId, status: { not: 'held' } },
       orderBy: { occurredAt: 'desc' },
@@ -76,8 +85,11 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
   }
 
   // 최근 MY 맛집 최대 4곳 (방문 + MY 저장 합산, 최신 활동순, 장소 중복 제거)
-  type Candidate = HomeMyPlacePreview & { at: number };
+  type Candidate = HomeMyPlacePreview & { at: number; myMemoAt: number };
   const myMap = new Map<string, Candidate>();
+  const myName = me?.name ?? '나';
+  const myImage = me?.image ?? null;
+
   for (const v of myVisits) {
     const prev = myMap.get(v.placeId);
     const at = v.occurredAt.getTime();
@@ -90,10 +102,16 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
         region: formatPlaceRegion(toArea(v.place.area), v.place.address),
         visibility: visByPlace.get(v.placeId) ?? accountVis,
         memo,
+        memos: memo
+          ? [{ userId, userName: myName, userImage: myImage, isMe: true, memo }]
+          : [],
         at,
+        myMemoAt: memo ? at : 0,
       });
     } else if (!prev.memo && memo) {
       prev.memo = memo;
+      prev.myMemoAt = at;
+      prev.memos = [{ userId, userName: myName, userImage: myImage, isMe: true, memo }];
     }
   }
   for (const s of mySaves) {
@@ -107,20 +125,23 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
         region: formatPlaceRegion(toArea(s.place.area), s.place.address),
         visibility: visByPlace.get(s.placeId) ?? accountVis,
         memo: null,
+        memos: [],
         at,
+        myMemoAt: 0,
       });
     } else if (at > prev.at) {
       prev.at = at;
     }
   }
-  const recentMyPlaces: HomeMyPlacePreview[] = [...myMap.values()]
-    .sort((a, b) => b.at - a.at)
-    .slice(0, 4)
-    .map(({ at: _at, ...rest }) => rest);
+  const topMyCandidates = [...myMap.values()].sort((a, b) => b.at - a.at).slice(0, 4);
 
   const friendIds = friendships.map((f) => (f.userLowId === userId ? f.userHighId : f.userLowId));
   if (friendIds.length === 0) {
-    return { recentMyPlaces, recentFriendPlaces: [], hasFriends: false };
+    return {
+      recentMyPlaces: topMyCandidates.map(({ at: _at, myMemoAt: _m, ...rest }) => rest),
+      recentFriendPlaces: [],
+      hasFriends: false,
+    };
   }
 
   const friendUsers = await db.user.findMany({
@@ -132,17 +153,22 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
   const friendById = new Map(visibleFriends.map((u) => [u.id, u]));
 
   if (visibleFriendIds.length === 0) {
-    return { recentMyPlaces, recentFriendPlaces: [], hasFriends: true };
+    return {
+      recentMyPlaces: topMyCandidates.map(({ at: _at, myMemoAt: _m, ...rest }) => rest),
+      recentFriendPlaces: [],
+      hasFriends: true,
+    };
   }
 
   const [friendVisits, privateFriendStats] = await Promise.all([
     db.visit.findMany({
       where: { userId: { in: visibleFriendIds }, status: { not: 'held' } },
       orderBy: { occurredAt: 'desc' },
-      take: 15,
+      take: 40,
       select: {
         userId: true,
         placeId: true,
+        occurredAt: true,
         memo: true,
         place: { select: { id: true, name: true, area: true, category: true, address: true } },
       },
@@ -154,6 +180,47 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
   ]);
 
   const privateKeys = new Set(privateFriendStats.map((s) => `${s.userId}:${s.placeId}`));
+
+  // 내 최근 MY 맛집에 친구가 남긴 한줄 메모도 함께 병합(최신순 정렬 → 아바타 그룹 표시)
+  const myPlaceById = new Map(topMyCandidates.map((c) => [c.placeId, c]));
+  const seenMemoByPlaceUser = new Set<string>();
+  const friendMemosByPlace = new Map<string, Array<HomeMemoAuthor & { at: number }>>();
+
+  for (const v of friendVisits) {
+    if (privateKeys.has(`${v.userId}:${v.placeId}`)) continue;
+    const trimmed = v.memo?.trim();
+    if (!trimmed) continue;
+    const key = `${v.placeId}:${v.userId}`;
+    if (seenMemoByPlaceUser.has(key)) continue;
+    seenMemoByPlaceUser.add(key);
+    const friend = friendById.get(v.userId);
+    if (!friend) continue;
+    if (!myPlaceById.has(v.placeId)) continue;
+    const list = friendMemosByPlace.get(v.placeId) ?? [];
+    list.push({
+      userId: friend.id,
+      userName: friend.name,
+      userImage: friend.image ?? null,
+      isMe: false,
+      memo: trimmed,
+      at: v.occurredAt.getTime(),
+    });
+    friendMemosByPlace.set(v.placeId, list);
+  }
+
+  for (const c of topMyCandidates) {
+    const fMemos = friendMemosByPlace.get(c.placeId);
+    if (!fMemos || fMemos.length === 0) continue;
+    const combined: Array<HomeMemoAuthor & { at: number }> = [
+      ...(c.memos.length > 0 ? [{ ...c.memos[0], at: c.myMemoAt }] : []),
+      ...fMemos,
+    ].sort((a, b) => b.at - a.at);
+    c.memos = combined.map(({ at: _at, ...rest }) => rest);
+    c.memo = c.memos[0]?.memo ?? c.memo;
+  }
+
+  const recentMyPlaces: HomeMyPlacePreview[] = topMyCandidates.map(({ at: _at, myMemoAt: _m, ...rest }) => rest);
+
   const seenFriendPlaces = new Set<string>();
   const recentFriendPlaces: HomeFriendPlacePreview[] = [];
 
