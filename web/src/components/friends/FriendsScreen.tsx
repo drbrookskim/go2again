@@ -535,22 +535,38 @@ export function FriendsScreen() {
                       )}
 
                       <div className="flex shrink-0 items-center gap-[var(--spacing-02)]">
-                        <select
-                          aria-label={`${m.name} 역할`}
-                          title={isLastAdmin ? '마지막 관리자는 역할을 변경할 수 없어요' : `${m.name} 역할 변경`}
-                          value={role}
-                          disabled={isLastAdmin}
-                          onChange={(e) =>
-                            changeMemberRole(m.userId, m.name, m.isMe, e.target.value as MemberRole)
-                          }
-                          className="min-h-8 cursor-pointer rounded-[var(--radius-nested)] border border-line bg-surface px-2 text-[11px] font-semibold text-ink transition hover:border-brand/50 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-                        >
-                          {ROLE_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="relative inline-flex h-8 items-center">
+                          <select
+                            aria-label={`${m.name} 역할`}
+                            title={isLastAdmin ? '마지막 관리자는 역할을 변경할 수 없어요' : `${m.name} 역할 변경`}
+                            value={role}
+                            disabled={isLastAdmin}
+                            onChange={(e) =>
+                              changeMemberRole(m.userId, m.name, m.isMe, e.target.value as MemberRole)
+                            }
+                            className="h-8 cursor-pointer appearance-none rounded-[var(--radius-nested)] border border-line bg-surface py-0 pl-2.5 pr-6 text-[11px] font-semibold leading-8 text-ink transition hover:border-brand/50 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                          >
+                            {ROLE_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                          <svg
+                            width="11"
+                            height="11"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted"
+                          >
+                            <path d="m6 9 6 6 6-6" />
+                          </svg>
+                        </div>
 
                         {!m.isMe ? (
                           <button
