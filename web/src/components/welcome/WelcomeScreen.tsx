@@ -113,7 +113,8 @@ export function WelcomeScreen({
   const trimmedName = userName?.trim() || null;
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-x-clip bg-canvas text-ink sm:border-x sm:border-line/50">
+    <>
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-x-clip bg-canvas text-ink sm:border-x sm:border-line/50">
       <div aria-hidden="true" className="diner-glow pointer-events-none absolute inset-0 opacity-70" />
 
       <header className="sticky top-0 z-20 w-full border-b border-line/60 bg-canvas/90 pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] backdrop-blur-md">
@@ -593,8 +594,8 @@ export function WelcomeScreen({
         {/* 4. 인터랙티브 데모 (지연 로드 + 접기/펼치기) */}
         <HomeDemoDisclosure ctaHref={href} defaultOpen={false} />
       </main>
-
+      </div>
       {showBottomNav ? <BottomTabs active="welcome" /> : null}
-    </div>
+    </>
   );
 }

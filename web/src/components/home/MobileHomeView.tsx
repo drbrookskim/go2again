@@ -263,15 +263,23 @@ function FlipPlaceCard({
     <li className="flex min-w-0 [perspective:1000px]">
       <div
         data-testid={`mobile-place-bubble-${place.placeId}`}
-        className={`relative min-h-[164px] w-full min-w-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] motion-reduce:transition-none ${
-          flipped ? '[transform:rotateY(180deg)]' : ''
-        }`}
+        style={{
+          transformStyle: 'preserve-3d',
+          WebkitTransformStyle: 'preserve-3d',
+          transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+        }}
+        className="relative min-h-[164px] w-full min-w-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
       >
-        {/* 앞면 */}
+        {/* 앞면 (iOS Safari backface-visibility 버그 방지: 명시적 translateZ(1px) + 비활성 시 opacity-0) */}
         <article
           aria-hidden={flipped}
-          className={`group/card relative flex h-full min-h-[164px] w-full min-w-0 flex-col justify-between overflow-visible rounded-[var(--radius-control)] border text-left transition-all duration-200 [backface-visibility:hidden] [-webkit-backface-visibility:hidden] hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_rgba(0,0,0,0.45)] focus-within:ring-2 focus-within:ring-brand/50 ${borderTone} ${
-            flipped ? 'pointer-events-none' : ''
+          style={{
+            transform: 'rotateY(0deg) translateZ(1px)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+          }}
+          className={`group/card relative flex h-full min-h-[164px] w-full min-w-0 flex-col justify-between overflow-visible rounded-[var(--radius-control)] border text-left transition-[opacity,border-color,box-shadow] duration-200 hover:shadow-[0_12px_24px_-12px_rgba(0,0,0,0.45)] focus-within:ring-2 focus-within:ring-brand/50 ${borderTone} ${
+            flipped ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
         >
           {/* Card Media: 상단 비주얼 스트립 + 카테고리 메달리온 + 뒤집기 버튼(공유 배지) */}
@@ -405,8 +413,13 @@ function FlipPlaceCard({
         <article
           aria-hidden={!flipped}
           onClick={() => setFlipped(false)}
-          className={`absolute inset-0 flex h-full w-full cursor-pointer flex-col justify-between overflow-hidden rounded-[var(--radius-control)] border border-brand/55 bg-surface p-[var(--spacing-04)] text-left shadow-md [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)] ${
-            flipped ? '' : 'pointer-events-none'
+          style={{
+            transform: 'rotateY(180deg) translateZ(1px)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+          }}
+          className={`absolute inset-0 flex h-full w-full cursor-pointer flex-col justify-between overflow-hidden rounded-[var(--radius-control)] border border-brand/55 bg-surface p-[var(--spacing-04)] text-left shadow-md transition-opacity duration-200 ${
+            flipped ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
           <div className="flex items-center justify-between gap-2 border-b border-line/60 pb-[var(--spacing-02)]">

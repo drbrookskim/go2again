@@ -16,7 +16,7 @@ export function BottomTabs({ active }: { active: TabKey | 'welcome' | null }) {
   return (
     <nav
       aria-label="하단 탭"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-line bg-surface ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] pb-[var(--bottom-safe)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[var(--spacing-07)] after:bg-surface"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] [transform:translateZ(0)] border-t border-line bg-surface ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] pb-[var(--bottom-safe)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[var(--spacing-07)] after:bg-surface"
     >
       <ul className="grid h-[var(--spacing-10)] grid-cols-5">
         <li className="flex">
