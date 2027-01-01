@@ -7,6 +7,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { NewCollectionSheet } from '@/components/records/NewCollectionSheet';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
+import { AvatarGroup } from '@/components/ui/AvatarGroup';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
@@ -339,7 +340,7 @@ function PlaceBubbleGrid({
           <li key={place.placeId} className="flex min-w-0">
             <div
               data-testid={`mobile-place-bubble-${place.placeId}`}
-              className={`group flex min-h-[124px] w-full min-w-0 flex-col justify-between overflow-hidden rounded-[var(--radius-control)] border text-left transition duration-200 hover:-translate-y-0.5 ${
+              className={`group flex min-h-[124px] w-full min-w-0 flex-col justify-between overflow-visible rounded-[var(--radius-control)] border text-left transition duration-200 hover:-translate-y-0.5 ${
                 place.highlighted
                   ? 'border-brand/55 bg-brand-soft/45 shadow-sm hover:border-brand'
                   : 'border-line bg-surface shadow-[0_6px_16px_-12px_rgba(23,22,20,0.18)] hover:border-brand/45 hover:bg-surface-2/35'
@@ -400,41 +401,29 @@ function PlaceBubbleGrid({
                 </span>
               </Link>
 
-              {/* 하단: 가장 최근 남긴 사용자의 한줄 메모(좌측 캐스캐이드 계정 아이콘) — 탭하면 전체 한줄 메모 목록 */}
+              {/* 하단: 가장 최근 남긴 사용자의 한줄 메모(좌측 아바타 그룹) — 탭하면 전체 한줄 메모 목록 */}
               {latestMemo ? (
                 <button
                   type="button"
                   onClick={() => onOpenMemos(place)}
-                  aria-label={`${place.name} 한줄 메모 모두 보기`}
-                  className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] border-t border-line/60 bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/75 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                  aria-label={`${place.name} 한줄 메모 모두 보기 (${place.memos.map((m) => m.userName).slice(0, 3).join(', ')}${place.memos.length > 3 ? ` 외 ${place.memos.length - 3}명` : ''})`}
+                  className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] border-t border-line/60 bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/75 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
                 >
-                  <span aria-hidden="true" className="flex shrink-0 items-center -space-x-1.5">
-                    {place.memos
-                      .slice(0, 3)
-                      .reverse()
-                      .map((entry, idx) => (
-                        <span
-                          key={`${entry.userId}-${idx}`}
-                          style={{ zIndex: idx + 1 }}
-                          className="relative inline-flex rounded-full ring-2 ring-surface"
-                        >
-                          <MemoAuthorAvatar
-                            name={entry.userName}
-                            isMe={entry.isMe}
-                            userImage={entry.userImage ?? (entry.isMe ? userImage : null)}
-                            size="sm"
-                          />
-                        </span>
-                      ))}
-                  </span>
+                  <AvatarGroup
+                    items={place.memos.map((entry) => ({
+                      id: entry.userId,
+                      name: entry.userName,
+                      image: entry.userImage ?? (entry.isMe ? userImage : null),
+                      highlight: entry.isMe,
+                    }))}
+                    max={3}
+                    size="sm"
+                    reverseOrder
+                    label="메모 작성자"
+                  />
                   <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
                     {latestMemo.memo}
                   </span>
-                  {place.memos.length > 3 ? (
-                    <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand tabular-nums">
-                      +{place.memos.length - 3}
-                    </span>
-                  ) : null}
                 </button>
               ) : null}
             </div>
