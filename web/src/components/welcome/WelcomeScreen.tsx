@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { BottomTabs } from '@/components/layout/BottomTabs';
 import { Avatar } from '@/components/ui/Avatar';
+import { AvatarGroup } from '@/components/ui/AvatarGroup';
 import { LinkButton } from '@/components/ui/Button';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
@@ -148,72 +149,185 @@ export function WelcomeScreen({
             : 'pb-[calc(var(--spacing-08)+var(--bottom-safe))]'
         }`}
       >
-        {/* 1. 상단 히어로 카드 */}
-        <section className="soft-card relative overflow-hidden rounded-[var(--radius-panel)] p-[var(--spacing-05)]">
+        {/* 1. 상단 히어로 (Eyebrow · 최대 크기 Headline · Subheadline · Filled Primary / Outlined Secondary · Product Preview Media) */}
+        <section
+          aria-labelledby="home-hero-heading"
+          className="soft-card relative overflow-hidden rounded-[var(--radius-panel)] p-[var(--spacing-05)]"
+        >
           <div
             aria-hidden="true"
-            className="diner-glow pointer-events-none absolute inset-0 opacity-60"
+            className="diner-glow pointer-events-none absolute inset-0 opacity-75"
           />
-          <div className="relative flex flex-col gap-[var(--spacing-04)]">
-            <p className="flex items-center gap-[var(--spacing-03)] font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
-              <span aria-hidden="true" className="amber-dot inline-block h-[var(--spacing-03)] w-[var(--spacing-03)] shrink-0 rounded-full bg-brand" />
-              <span className="truncate">GO2AGAIN · 고고맛집</span>
-            </p>
+          <div className="relative flex flex-col gap-[var(--spacing-05)]">
+            {/* 텍스트 블록 (모바일 스택: 텍스트 위 → 제품 미디어 아래) */}
+            <div className="flex flex-col gap-[var(--spacing-04)]">
+              <p className="flex items-center gap-[var(--spacing-02)] font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
+                <span aria-hidden="true" className="amber-dot inline-block h-2 w-2 shrink-0 rounded-full bg-brand" />
+                <span className="truncate">지인 기반 맛집 지도 · GO2AGAIN</span>
+              </p>
 
-            {isLoggedIn && showBottomNav ? (
-              <>
-                <div className="space-y-[var(--spacing-02)]">
-                  <h1 className="text-[1.5rem] font-bold leading-[1.25] tracking-[-0.02em] text-ink">
-                    {trimmedName ? (
-                      <>
-                        <span className="text-brand">{trimmedName}</span>님의 맛집 홈
-                      </>
-                    ) : (
-                      '내 맛집 홈'
-                    )}
-                  </h1>
-                  <p className="text-[13px] font-medium leading-[1.5] text-ink-muted">
-                    다녀온 곳을 MY에 정리하고, 맞팔 친구와 한줄 메모·공유 범위를 자유롭게 나눠 보세요.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-[var(--spacing-03)] pt-[var(--spacing-01)]">
-                  <LinkButton href="/home" variant="primary" className="min-h-11 w-full px-3 text-sm font-bold">
-                    MY 맛집 보기
-                  </LinkButton>
-                  <LinkButton href="/pick" variant="secondary" className="min-h-11 w-full px-3 text-sm font-bold">
-                    공개 맛집 골라보기
-                  </LinkButton>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="space-y-[var(--spacing-02)]">
-                  <h1 className="text-[1.65rem] font-bold leading-[1.25] tracking-[-0.02em] text-ink">
-                    <span className="block">내 맛집이 친구와 만나</span>
-                    <span className="block">
-                      <em className="font-serif italic text-brand">진짜 추천</em>이 되는 곳.
-                    </span>
-                  </h1>
-                  <p className="text-sm font-medium leading-[1.5] text-ink-muted">
-                    광고 없는 내 맛집을 MY에 모으고, 장소별 공유 범위와 한줄 메모를 친구와 함께 나눠요.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-[var(--spacing-03)] pt-[var(--spacing-01)]">
-                  <LinkButton href={href} variant="primary" className="min-h-[var(--spacing-09)] w-full text-base font-bold">
-                    {ctaLabel}
-                  </LinkButton>
-                  <a
-                    href="#guide"
-                    className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2/70 px-[var(--spacing-05)] text-sm font-semibold text-ink transition hover:border-brand/50 hover:bg-surface-2 hover:text-brand active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                  >
-                    어떻게 쓰나요? ↓
-                  </a>
-                </div>
-                <p className="text-[12px] font-medium leading-[1.4] text-ink-muted">
-                  길찾기는 네이버·카카오·구글 지도 앱을 그대로 연결해 씁니다.
-                </p>
-              </>
-            )}
+              {isLoggedIn && showBottomNav ? (
+                <>
+                  <div className="space-y-[var(--spacing-02)]">
+                    <h1
+                      id="home-hero-heading"
+                      className="break-keep text-[1.875rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ink"
+                    >
+                      {trimmedName ? (
+                        <>
+                          <span className="text-brand">{trimmedName}</span>님의
+                          <span className="block">진짜 맛집 지도</span>
+                        </>
+                      ) : (
+                        <>
+                          내 맛집과 친구 추천을
+                          <span className="block">한곳에서 바로</span>
+                        </>
+                      )}
+                    </h1>
+                    <p className="break-keep text-[13.5px] font-medium leading-[1.55] text-ink-muted">
+                      다녀온 곳을 MY에 정리하고, 맞팔 친구와 한줄 메모·공유 범위를 자유롭게 나눠 보세요.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-[var(--spacing-03)] pt-[var(--spacing-01)]">
+                    <Link
+                      href="/home"
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand px-[var(--spacing-05)] text-sm font-bold leading-none text-brand-ink shadow-sm transition hover:bg-brand-strong active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      MY 맛집 보기
+                    </Link>
+                    <Link
+                      href="/pick"
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-line bg-transparent px-[var(--spacing-05)] text-sm font-bold leading-none text-ink transition hover:border-brand/60 hover:text-brand active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      공개 맛집 골라보기
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-[var(--spacing-02)]">
+                    <h1
+                      id="home-hero-heading"
+                      className="break-keep text-[1.875rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ink"
+                    >
+                      <span className="block">내 맛집이 친구와 만나</span>
+                      <span className="block">
+                        <em className="font-serif italic text-brand">진짜 추천</em>이 되는 곳.
+                      </span>
+                    </h1>
+                    <p className="break-keep text-[13.5px] font-medium leading-[1.55] text-ink-muted">
+                      광고 없는 내 맛집을 MY에 모으고, 장소별 공유 범위와 한줄 메모를 친구와 함께 나눠요.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-[var(--spacing-03)] pt-[var(--spacing-01)]">
+                    <Link
+                      href={href}
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand px-[var(--spacing-05)] text-sm font-bold leading-none text-brand-ink shadow-sm transition hover:bg-brand-strong active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      {ctaLabel}
+                    </Link>
+                    <a
+                      href="#guide"
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-line bg-transparent px-[var(--spacing-05)] text-sm font-bold leading-none text-ink transition hover:border-brand/60 hover:text-brand active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      어떻게 쓰나요?
+                    </a>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 제품 미리보기 미디어 (모바일 하단 스택 · 다크/라이트 테마 자동 대응) */}
+            {(() => {
+              const sample = overview?.recentMyPlaces[0] ?? null;
+              const previewName = sample ? shortPlaceTitle(sample.name) : '본가동해막국수';
+              const previewCat = sample?.category || '국수';
+              const previewMeta = sample
+                ? [sample.category && sample.category !== '기타' ? sample.category : null, sample.region]
+                    .filter(Boolean)
+                    .join(' · ')
+                : '국수 · 강원 강릉';
+              const previewVis = sample ? VISIBILITY_LABELS[sample.visibility] : '친구 공개';
+              const previewMemo = sample?.memo || '육수 깔끔하고 수육까지 꼭 같이 시켜야 해요';
+              const previewAvatars = [
+                { id: 'me', name: trimmedName || '나', image: userImage, highlight: true },
+                ...(overview?.recentFriendPlaces[0]
+                  ? [
+                      {
+                        id: 'f1',
+                        name: overview.recentFriendPlaces[0].friendName,
+                        image: overview.recentFriendPlaces[0].friendImage,
+                        highlight: false,
+                      },
+                    ]
+                  : [
+                      { id: 'f1', name: '민수', highlight: false },
+                      { id: 'f2', name: '지은', highlight: false },
+                    ]),
+              ];
+
+              return (
+                <figure
+                  aria-label="고고맛집 앱 화면 미리보기"
+                  className="relative overflow-hidden rounded-[var(--radius-control)] border border-line/80 bg-canvas/85 p-[var(--spacing-04)] shadow-inner"
+                >
+                  <figcaption className="sr-only">
+                    MY 맛집 카드와 친구들의 한줄 메모, 외부 지도 앱 연동 화면 미리보기
+                  </figcaption>
+                  <div aria-hidden="true" className="flex flex-col gap-[var(--spacing-03)]">
+                    {/* 상단 미니 상태바 */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full bg-brand-soft px-2 py-0.5 font-mono text-[10px] font-bold text-brand">
+                          MY
+                        </span>
+                        <span className="text-[11px] font-semibold text-ink-muted">
+                          리스트 · 카드 · 공유 범위
+                        </span>
+                      </div>
+                      <span className="rounded-full border border-brand/35 bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
+                        {previewVis}
+                      </span>
+                    </div>
+
+                    {/* 미니 맛집 카드 */}
+                    <div className="rounded-[var(--radius-control)] border border-line bg-surface">
+                      <div className="flex items-center gap-[var(--spacing-03)] p-[var(--spacing-03)]">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brand/35 bg-brand-soft text-brand">
+                          <SketchCategoryIcon category={previewCat} size={19} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold leading-tight text-ink">
+                            {previewName}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-ink-muted">
+                            {previewMeta}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full border border-line bg-surface-2 px-2 py-1 text-[10px] font-bold text-ink-muted">
+                          네이버 · 카카오
+                        </span>
+                      </div>
+
+                      {/* 미니 아바타 그룹 + 한줄 메모 바 */}
+                      <div className="flex items-center gap-2 border-t border-line/60 bg-surface-2/40 px-[var(--spacing-03)] py-2">
+                        <AvatarGroup
+                          items={previewAvatars}
+                          max={3}
+                          size="sm"
+                          reverseOrder
+                          label="미리보기 참여자"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-ink/90">
+                          {previewMemo}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </figure>
+              );
+            })()}
           </div>
         </section>
 
