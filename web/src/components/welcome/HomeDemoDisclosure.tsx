@@ -1,12 +1,12 @@
 'use client';
 // 홈 화면 하단 인터랙티브 데모 지연 로드 + 접기/펼치기 래퍼.
-// 초기 번들·DOM 크기를 줄이고, 사용자가 원할 때만 체험 데모를 펼쳐 볼 수 있게 한다.
+// 구현된 실제 기능(북마크 기록 · MY 공유 범위/3D 플립 · 친구 한줄 메모/지도 앱 이동)을 미리 체험한다.
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { Skeleton } from '@/components/states/Skeleton';
 
-const HowItWorksInteractive = dynamic(
-  () => import('./HowItWorksInteractive').then((m) => m.HowItWorksInteractive),
+const AppWalkthroughDemo = dynamic(
+  () => import('./AppWalkthroughDemo').then((m) => m.AppWalkthroughDemo),
   {
     ssr: false,
     loading: () => (
@@ -40,10 +40,10 @@ export function HomeDemoDisclosure({
             INTERACTIVE DEMO
           </span>
           <span className="mt-[var(--spacing-01)] block text-sm font-bold leading-[1.3] text-ink">
-            공동 맛집 네트워크 미리 체험하기
+            고고맛집 미리 체험하기
           </span>
           <span className="mt-[var(--spacing-01)] block text-[12px] font-medium leading-[1.35] text-ink-muted">
-            {open ? '탭해서 접기' : '맛집 등록부터 친구 맞태깅까지 직접 눌러 볼 수 있어요'}
+            {open ? '탭해서 접기' : '북마크 기록 · MY 공유 범위 · 친구 한줄 메모를 직접 눌러 볼 수 있어요'}
           </span>
         </span>
         <svg
@@ -71,7 +71,7 @@ export function HomeDemoDisclosure({
           id="home-demo-panel"
           className="border-t border-line/70 p-[var(--spacing-04)]"
         >
-          <HowItWorksInteractive ctaHref={ctaHref} />
+          <AppWalkthroughDemo ctaHref={ctaHref} />
         </div>
       ) : null}
     </div>
