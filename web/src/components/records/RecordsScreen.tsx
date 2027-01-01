@@ -1,6 +1,5 @@
 'use client';
-// S-05 기록 탭 — REQ-02 AC-4·AC-5, REQ-07(저장 장소), REQ-08 AC-2(고른 장소), REQ-09, REQ-12(메모 표시), EX-03
-// 장소별 1행으로 "내 맛집"(인증 방문 2회 이상) / "한 번 다녀온 곳" / "방문 0회인 곳"으로 묶는다. 방문 1건씩 나열하지 않는다.
+// S-05 북마크 탭 — 실제방문 / 방문예정 탭 메뉴 + 균일 리스트 행(Media · Title · Text · End slot · 키보드 방향키 탐색)
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -10,61 +9,71 @@ import { PageHero } from '@/components/layout/PageHero';
 import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog';
+import { formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
 import { markDataMutated } from '@/lib/mutation-sync';
 import { trackClient } from '@/lib/track-client';
 import { useApiQuery } from '@/lib/use-api-query';
 import { useOfflinePending } from '@/lib/use-offline-pending';
 import type { MyRecordsResult, RecordDeleteResult, RecordItem } from '@/types/api';
+import { BookmarkList, type BookmarkListRow } from './BookmarkList';
 import { CollectionsTab } from './CollectionsTab';
-import { RecordRow } from './RecordRow';
 import { zeroRowText } from './rows';
 import * as T from './copy';
 
 export { zeroRowText } from './rows';
 
-const GROUP_TITLE = 'pb-[var(--spacing-03)] text-[12px] font-bold leading-[1.3] tracking-[0.01em] text-ink-muted';
-const SECTION_HEAD = 'flex items-center gap-[var(--spacing-03)] pb-[var(--spacing-04)]';
+type ZeroPlaceItem = MyRecordsResult['zeroPlaces'][number];
 
-function deleteButton(placeName: string, onClick: () => void) {
-  return (
-    <button
-      type="button"
-      aria-label={`${placeName} 삭제`}
-      onClick={onClick}
-      className="inline-flex min-h-[var(--spacing-07)] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-line bg-surface px-[var(--spacing-04)] text-[12px] font-semibold leading-none text-ink-muted transition hover:border-accent/60 hover:bg-surface-2 hover:text-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-    >
-      삭제
-    </button>
-  );
+type SubTab = 'actual' | 'planned';
+
+function actualRowFromRecord(
+  r: RecordItem,
+  highlighted: boolean,
+  onDelete: () => void,
+): BookmarkListRow {
+  const visitSummary = r.visitCount > 0 ? formatVisitLine(r.visitCount, r.lastVisitedAt) : '방문 0회';
+  const secondaryText = r.memo?.trim() ? `${r.memo.trim()} · ${visitSummary}` : visitSummary;
+  return {
+    placeId: r.place.placeId,
+    title: r.place.name,
+    secondaryText,
+    category: r.place.category,
+    highlighted,
+    endBadge: r.visitCount > 0 ? `${r.visitCount}회` : null,
+    onDelete,
+  };
 }
 
-function Group({
-  title,
-  rows,
-  onDelete,
-}: {
-  title: string;
-  rows: RecordItem[];
-  onDelete: (target: { placeId: string; name: string }) => void;
-}) {
-  if (rows.length === 0) return null;
-  return (
-    <section aria-label={title} className="mt-[var(--spacing-04)]">
-      <h3 className={GROUP_TITLE}>{title}</h3>
-      <ul className="flex flex-col gap-[var(--spacing-03)]">
-        {rows.map((r) => (
-          <RecordRow
-            key={r.place.placeId}
-            placeId={r.place.placeId}
-            text={T.placeVisitLine(r.place.name, r.visitCount, r.lastVisitedAt)}
-            memo={r.memo}
-            action={deleteButton(r.place.name, () => onDelete({ placeId: r.place.placeId, name: r.place.name }))}
-          />
-        ))}
-      </ul>
-    </section>
-  );
+function actualRowFromZero(r: ZeroPlaceItem, onDelete: () => void): BookmarkListRow {
+  const statusText =
+    r.origin === 'held'
+      ? '방문 기록을 확인하고 있어요'
+      : `인증 전 기록 ${r.unverifiedCount}건`;
+  const secondaryText = r.memo?.trim() ? r.memo.trim() : statusText;
+  return {
+    placeId: r.place.placeId,
+    title: r.place.name,
+    secondaryText,
+    category: r.place.category,
+    highlighted: false,
+    endBadge: r.origin === 'held' ? '확인 중' : null,
+    onDelete,
+  };
+}
+
+function plannedRowFromZero(r: ZeroPlaceItem, onDelete: () => void): BookmarkListRow {
+  const fallbackText = r.origin === 'picked' ? '공개 맛집에서 담아 둔 곳' : 'MY에 저장한 곳';
+  const secondaryText = r.memo?.trim() ? r.memo.trim() : fallbackText;
+  return {
+    placeId: r.place.placeId,
+    title: r.place.name,
+    secondaryText,
+    category: r.place.category,
+    highlighted: false,
+    endBadge: r.origin === 'picked' ? '담음' : 'MY',
+    onDelete,
+  };
 }
 
 function AllTab() {
@@ -73,8 +82,12 @@ function AllTab() {
   const q = useApiQuery<MyRecordsResult>('/api/me/records');
   const pending = useOfflinePending();
   const viewed = useRef(false);
+  const autoSwitched = useRef(false);
+  const [subTab, setSubTab] = useState<SubTab>('actual');
   const [deleteTarget, setDeleteTarget] = useState<{ placeId: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const actualTabRef = useRef<HTMLButtonElement | null>(null);
+  const plannedTabRef = useRef<HTMLButtonElement | null>(null);
   const { retry } = q;
 
   async function confirmDelete() {
@@ -107,117 +120,175 @@ function AllTab() {
     }
   }, [q.status]);
 
-  const pendingLine = pending > 0 ? <p className="px-[var(--spacing-05)] pt-[var(--spacing-04)] text-sm font-medium text-ink-muted">{T.PENDING_OFFLINE}</p> : null;
+  // 실제방문이 비어 있고 방문예정만 있으면 처음 진입 시 방문예정 탭을 바로 보여준다
+  useEffect(() => {
+    if (q.status !== 'success' || autoSwitched.current) return;
+    const { myPlaces, oncePlaces, zeroPlaces } = q.data;
+    const actualCnt =
+      myPlaces.length +
+      oncePlaces.length +
+      zeroPlaces.filter((r) => r.origin === 'unverified' || r.origin === 'held').length;
+    const plannedCnt = zeroPlaces.filter((r) => r.origin === 'picked' || r.origin === 'saved').length;
+    if (actualCnt === 0 && plannedCnt > 0) {
+      setSubTab('planned');
+    }
+    autoSwitched.current = true;
+  }, [q]);
+
+  const pendingLine =
+    pending > 0 ? (
+      <p className="px-[var(--spacing-01)] text-sm font-medium text-ink-muted">{T.PENDING_OFFLINE}</p>
+    ) : null;
 
   if (q.status === 'loading') return <div className="p-[var(--spacing-05)]"><Skeleton /></div>;
   if (q.status === 'error') return <div className="p-[var(--spacing-05)]"><ErrorState kind={q.kind} onRetry={q.retry} /></div>;
+
   const { myPlaces, oncePlaces, zeroPlaces } = q.data;
-  // 실제방문(인증 방문·수동 입력·보류)과 방문예정(가본 곳 고르기·저장)을 분리해 표시한다.
-  // 친구 공개용 재방문 승격 기준(인증 2회 이상 → 내 맛집)은 그대로 유지한다.
   const personalUnverified = zeroPlaces.filter((r) => r.origin === 'unverified');
   const heldPlaces = zeroPlaces.filter((r) => r.origin === 'held');
   const plannedPlaces = zeroPlaces.filter((r) => r.origin === 'picked' || r.origin === 'saved');
 
-  const actualCount = myPlaces.length + oncePlaces.length + personalUnverified.length + heldPlaces.length;
-  const plannedCount = plannedPlaces.length;
-  const hasPersonal = oncePlaces.length + personalUnverified.length > 0;
+  const actualRows: BookmarkListRow[] = [
+    ...myPlaces.map((r) =>
+      actualRowFromRecord(r, true, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
+    ),
+    ...oncePlaces.map((r) =>
+      actualRowFromRecord(r, false, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
+    ),
+    ...personalUnverified.map((r) =>
+      actualRowFromZero(r, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
+    ),
+    ...heldPlaces.map((r) =>
+      actualRowFromZero(r, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
+    ),
+  ];
+
+  const plannedRows: BookmarkListRow[] = plannedPlaces.map((r) =>
+    plannedRowFromZero(r, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
+  );
+
+  const actualCount = actualRows.length;
+  const plannedCount = plannedRows.length;
 
   if (actualCount + plannedCount === 0) {
     return (
-      <>
+      <div className="space-y-[var(--spacing-04)] px-[var(--spacing-05)] pt-[var(--spacing-05)]">
         {pendingLine}
-        <div className="mt-[var(--spacing-05)] px-[var(--spacing-05)]">
-          <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-[var(--spacing-05)] py-[var(--spacing-07)] text-center">
-            <p className="text-sm font-semibold leading-[1.45] text-ink">{T.RECORDS_EMPTY}</p>
-          </div>
+        <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-[var(--spacing-05)] py-[var(--spacing-07)] text-center">
+          <p className="text-sm font-semibold leading-[1.45] text-ink">{T.RECORDS_EMPTY}</p>
         </div>
-      </>
+      </div>
     );
   }
-  return (
-    <div className="space-y-[var(--spacing-05)] px-[var(--spacing-05)] pt-[var(--spacing-05)]">
-      {pendingLine}
-      {actualCount > 0 ? (
-        <section aria-label={T.ACTUAL_VISITS} className="rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-05)]">
-          <div className={SECTION_HEAD}>
-            <h2 className="text-base font-bold leading-[1.25] text-ink">{T.ACTUAL_VISITS}</h2>
-            <span className="inline-flex h-[var(--spacing-06)] min-w-[var(--spacing-06)] items-center justify-center rounded-full bg-brand-soft px-[var(--spacing-03)] text-[12px] font-bold tabular-nums leading-none text-brand">
-              {actualCount}
-            </span>
-          </div>
-          <Group title={T.MY_PLACES} rows={myPlaces} onDelete={setDeleteTarget} />
-          {hasPersonal ? (
-            <section aria-label={T.PERSONAL_PLACES} className="mt-[var(--spacing-05)]">
-              <h3 className={GROUP_TITLE}>{T.PERSONAL_PLACES}</h3>
-              <p className="pb-[var(--spacing-03)] text-[12px] font-medium leading-[1.4] text-ink-muted">
-                나만 볼 수 있어요 · 영수증이나 현재 위치로 2번 인증하면 친구에게도 공개돼요
-              </p>
-              <ul className="flex flex-col gap-[var(--spacing-03)]">
-                {oncePlaces.map((r) => (
-                  <RecordRow
-                    key={r.place.placeId}
-                    placeId={r.place.placeId}
-                    text={T.placeVisitLine(r.place.name, r.visitCount, r.lastVisitedAt)}
-                    memo={r.memo}
-                    action={deleteButton(r.place.name, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name }))}
-                  />
-                ))}
-                {personalUnverified.map((r) => (
-                  <RecordRow
-                    key={r.place.placeId}
-                    placeId={r.place.placeId}
-                    text={zeroRowText(r)}
-                    memo={r.memo}
-                    action={deleteButton(r.place.name, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name }))}
-                  />
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {heldPlaces.length > 0 ? (
-            <section aria-label={T.HELD_PLACES} className="mt-[var(--spacing-05)]">
-              <h3 className={GROUP_TITLE}>{T.HELD_PLACES}</h3>
-              <ul className="flex flex-col gap-[var(--spacing-03)]">
-                {heldPlaces.map((r) => (
-                  <RecordRow
-                    key={r.place.placeId}
-                    placeId={r.place.placeId}
-                    text={zeroRowText(r)}
-                    memo={r.memo}
-                    action={deleteButton(r.place.name, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name }))}
-                  />
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </section>
-      ) : null}
 
-      {plannedCount > 0 ? (
-        <section aria-label={T.PLANNED_VISITS} className="rounded-[var(--radius-panel)] border border-line bg-surface p-[var(--spacing-05)]">
-          <div className={SECTION_HEAD}>
-            <h2 className="text-base font-bold leading-[1.25] text-ink">{T.PLANNED_VISITS}</h2>
-            <span className="inline-flex h-[var(--spacing-06)] min-w-[var(--spacing-06)] items-center justify-center rounded-full bg-surface-2 px-[var(--spacing-03)] text-[12px] font-bold tabular-nums leading-none text-ink-muted">
-              {plannedCount}
-            </span>
+  function handleSubTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next: SubTab = subTab === 'actual' ? 'planned' : 'actual';
+      setSubTab(next);
+      (next === 'actual' ? actualTabRef : plannedTabRef).current?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setSubTab('actual');
+      actualTabRef.current?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setSubTab('planned');
+      plannedTabRef.current?.focus();
+    }
+  }
+
+  const activeRows = subTab === 'actual' ? actualRows : plannedRows;
+
+  return (
+    <div className="space-y-[var(--spacing-04)] px-[var(--spacing-05)] pt-[var(--spacing-04)]">
+      {pendingLine}
+
+      {/* 실제방문 / 방문예정 탭 메뉴 */}
+      <div
+        role="tablist"
+        aria-label="방문 구분"
+        className="soft-seg grid grid-cols-2 gap-1 rounded-[var(--radius-control)] p-1"
+      >
+        <button
+          ref={actualTabRef}
+          id="records-subtab-actual"
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'actual'}
+          aria-controls="records-subpanel-actual"
+          tabIndex={subTab === 'actual' ? 0 : -1}
+          onClick={() => setSubTab('actual')}
+          onKeyDown={handleSubTabKeyDown}
+          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-nested)] px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
+            subTab === 'actual'
+              ? 'soft-seg-active font-bold'
+              : 'font-semibold text-ink-muted hover:text-ink'
+          }`}
+        >
+          <span>{T.ACTUAL_VISITS}</span>
+          <span
+            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none ${
+              subTab === 'actual' ? 'bg-brand-soft text-brand' : 'bg-surface-2 text-ink-muted'
+            }`}
+          >
+            {actualCount}
+          </span>
+        </button>
+
+        <button
+          ref={plannedTabRef}
+          id="records-subtab-planned"
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'planned'}
+          aria-controls="records-subpanel-planned"
+          tabIndex={subTab === 'planned' ? 0 : -1}
+          onClick={() => setSubTab('planned')}
+          onKeyDown={handleSubTabKeyDown}
+          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-nested)] px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
+            subTab === 'planned'
+              ? 'soft-seg-active font-bold'
+              : 'font-semibold text-ink-muted hover:text-ink'
+          }`}
+        >
+          <span>{T.PLANNED_VISITS}</span>
+          <span
+            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none ${
+              subTab === 'planned' ? 'bg-brand-soft text-brand' : 'bg-surface-2 text-ink-muted'
+            }`}
+          >
+            {plannedCount}
+          </span>
+        </button>
+      </div>
+
+      {/* 선택된 탭의 균일 리스트 패널 */}
+      <div
+        id={subTab === 'actual' ? 'records-subpanel-actual' : 'records-subpanel-planned'}
+        role="tabpanel"
+        aria-labelledby={subTab === 'actual' ? 'records-subtab-actual' : 'records-subtab-planned'}
+      >
+        {activeRows.length > 0 ? (
+          <BookmarkList
+            ariaLabel={subTab === 'actual' ? `${T.ACTUAL_VISITS} 목록` : `${T.PLANNED_VISITS} 목록`}
+            rows={activeRows}
+          />
+        ) : (
+          <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-[var(--spacing-05)] py-[var(--spacing-07)] text-center">
+            <p className="text-sm font-semibold leading-[1.45] text-ink">
+              {subTab === 'actual'
+                ? '아직 다녀온 기록이 없어요'
+                : '아직 담아 둔 방문예정 장소가 없어요'}
+            </p>
+            <p className="mt-1 text-xs font-medium text-ink-muted">
+              {subTab === 'actual'
+                ? '우측 하단 + 다녀왔어요 버튼으로 다녀온 맛집을 남겨 보세요.'
+                : '상단의 공개 맛집에서 골라보기로 가고 싶은 곳을 담아 둘 수 있어요.'}
+            </p>
           </div>
-          <p className="pb-[var(--spacing-03)] text-[12px] font-medium leading-[1.4] text-ink-muted">
-            가본 곳 고르기에서 담았거나 저장한 곳이에요
-          </p>
-          <ul className="flex flex-col gap-[var(--spacing-03)]">
-            {plannedPlaces.map((r) => (
-              <RecordRow
-                key={r.place.placeId}
-                placeId={r.place.placeId}
-                text={zeroRowText(r)}
-                memo={r.memo}
-                badge={r.origin === 'picked' ? '담음' : '저장'}
-                action={deleteButton(r.place.name, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name }))}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        )}
+      </div>
 
       {deleteTarget ? (
         <ConfirmDeleteDialog
