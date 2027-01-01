@@ -358,7 +358,12 @@ export type MeResult = { userId: string; name: string; handle: string; visibilit
 export type VisibilityRequest = { visibility: Visibility };
 export type ShareLinkResult = { code: string; url: string };
 
-export type FriendMapItem = { place: PlaceSummary } & VisitLine;
+export type FriendMapItem = {
+  place: PlaceSummary;
+  visibility?: Visibility;
+  memo?: string | null;
+  mySaved?: boolean;
+} & VisitLine;
 export type FriendMapResult = { friend: UserRef; items: FriendMapItem[] };
 
 /** /m/[handle] 페이지 데이터 계약(TD-18). 공개 API 없음 */

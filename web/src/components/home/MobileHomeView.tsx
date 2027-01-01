@@ -37,9 +37,9 @@ const ALL_TAB = '__all__';
 const AUTO_CAT_PREFIX = 'cat:';
 const VIEW_MODE_KEY = 'dg_my_view_mode';
 
-type ViewMode = 'list' | 'grid';
+export type ViewMode = 'list' | 'grid';
 
-type CirclePlace = {
+export type CirclePlace = {
   placeId: string;
   name: string;
   category: string;
@@ -47,6 +47,7 @@ type CirclePlace = {
   highlighted: boolean;
   tierLabel: string | null;
   visibility?: Visibility;
+  myRegistered?: boolean;
   memos: PlaceMemoEntry[];
 };
 
@@ -58,7 +59,7 @@ const TIER_ORDER: Record<PlaceTier, number> = {
   planned: 4,
 };
 
-function MemoAuthorAvatar({
+export function MemoAuthorAvatar({
   name,
   isMe,
   userImage,
@@ -222,7 +223,7 @@ function CollectionPlacesGrid({
   );
 }
 
-function shortPlaceTitle(name: string): string {
+export function shortPlaceTitle(name: string): string {
   const stripped = name.replace(/\s*\([^)]*\)\s*$/, '').trim();
   return stripped || name.trim();
 }
@@ -438,10 +439,16 @@ function FlipPlaceCard({
           <dl className="flex flex-1 flex-col justify-center gap-[var(--spacing-02)] py-[var(--spacing-02)]">
             <div className="flex items-center justify-between gap-2">
               <dt className="text-[11px] font-semibold text-ink-muted">MY 등록</dt>
-              <dd className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
-                <span aria-hidden="true">✓</span>
-                <span>MY 등록됨</span>
-              </dd>
+              {place.myRegistered === false ? (
+                <dd className="inline-flex items-center rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+                  MY 미등록
+                </dd>
+              ) : (
+                <dd className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
+                  <span aria-hidden="true">✓</span>
+                  <span>MY 등록됨</span>
+                </dd>
+              )}
             </div>
             <div className="flex flex-col gap-0.5">
               <div className="flex items-center justify-between gap-2">
@@ -476,7 +483,7 @@ function FlipPlaceCard({
   );
 }
 
-function PlaceBubbleGrid({
+export function PlaceBubbleGrid({
   items,
   ariaLabel,
   viewMode,
