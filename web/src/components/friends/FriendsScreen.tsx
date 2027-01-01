@@ -315,11 +315,8 @@ export function FriendsScreen() {
           </span>
         }
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void sendInvite()} disabled={busy === 'invite'} className="w-auto px-6">
-              {T.SEND_INVITE}
-            </Button>
-            {pickerSupported && contacts.status !== 'unavailable' ? (
+          pickerSupported && contacts.status !== 'unavailable' ? (
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 onClick={() => void findContacts()}
@@ -328,8 +325,8 @@ export function FriendsScreen() {
               >
                 {T.FIND_CONTACTS}
               </Button>
-            ) : null}
-          </div>
+            </div>
+          ) : undefined
         }
       />
 
