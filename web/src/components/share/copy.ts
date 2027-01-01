@@ -17,13 +17,13 @@ export const VISIBILITY_QUESTION = '공유한 내 맛집 목록을 누구에게 
 export const VISIBILITY_OPTIONS = [
   { value: 'private', label: '나만 보기', desc: '나만 볼 수 있어요' },
   { value: 'friends', label: '친구 공개', desc: '맞팔 친구만 볼 수 있어요' },
-  { value: 'link', label: '링크 공개', desc: '링크를 가진 누구나 볼 수 있어요' },
+  { value: 'link', label: '전체공개', desc: '누구나 볼 수 있고 공유 링크도 열려요' },
 ] as const;
 export const MAKE_LINK = '공유한 내 맛집 지도 링크 만들기';
-export const MAKE_LINK_DISABLED = '링크 공개로 바꾸면 만들 수 있어요';
+export const MAKE_LINK_DISABLED = '전체공개로 바꾸면 만들 수 있어요';
 export const LOCATION_NOTICE_1 = '위치는 체크인할 때 한 번만 써요.';
 export const LOCATION_NOTICE_2 = '이동 경로는 남기지 않아요.';
-export const LINK_OFF_TOAST = '링크 공개를 껐어요. 이미 보낸 링크는 열리지 않아요';
+export const LINK_OFF_TOAST = '전체공개를 껐어요. 이미 보낸 링크는 열리지 않아요';
 export const PRIVATE_TOAST = '친구에게도 보이지 않아요';
 export const CHANGE_FAILED = '바꾸지 못했어요';
 export const SHARE_LINK_LABEL = '공유한 내 맛집 지도 링크';

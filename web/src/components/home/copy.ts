@@ -9,7 +9,7 @@ export const SAVE = 'MY';
 export const SAVED = 'MY 등록됨';
 /** EX-08 */
 export const AREA_EMPTY = '아직 이 동네에 친구 기록이 없어요. 가본 곳을 골라 담거나 친구를 초대해 보세요';
-export const PICK_PLACES = '가본 곳 고르기';
+export const PICK_PLACES = '공개 맛집에서 골라보기';
 export const INVITE_FRIENDS = '친구 초대하기';
 export const SEEDERS_TITLE = '초기 기록자';
 

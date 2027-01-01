@@ -130,7 +130,7 @@ export const DEFAULT_VISIBILITY: Visibility = 'friends';
 export const VISIBILITY_LABELS: Record<Visibility, string> = {
   private: '나만 보기',
   friends: '친구 공개',
-  link: '링크 공개',
+  link: '전체공개',
 };
 
 export const CHECKIN_METHODS = ['receipt', 'location', 'search'] as const satisfies readonly CheckinMethod[];

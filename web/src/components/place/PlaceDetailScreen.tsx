@@ -30,7 +30,7 @@ import { SaveButton } from './SaveButton';
 const PLACE_VISIBILITY_OPTIONS: ReadonlyArray<{ value: Visibility; label: string; toast: string }> = [
   { value: 'private', label: '나만 보기', toast: '이 장소는 나만 볼 수 있어요' },
   { value: 'friends', label: '친구 공개', toast: '이 장소를 맞팔 친구에게 공개해요' },
-  { value: 'link', label: '링크 공개', toast: '이 장소를 링크 공개로 설정했어요' },
+  { value: 'link', label: '전체공개', toast: '이 장소를 전체공개로 설정했어요' },
 ];
 
 function subtitle(p: PlaceDetail): string {

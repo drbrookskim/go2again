@@ -34,7 +34,7 @@ export const ADD = '넣기';
 export const REMOVE = '빼기';
 
 // S-09
-export const PICK_TITLE = '가본 곳 고르기';
+export const PICK_TITLE = '공개 맛집에서 골라보기';
 export const PICK_EMPTY_LINE = '아직 이 동네에 친구 기록이 없어요. 가본 곳을 골라 담거나 친구를 초대해 보세요';
 export const INVITE_FRIENDS = '친구 초대하기';
 export const PICK_NOTICE_1 = "체크한 곳은 기록의 '방문예정'으로 들어가요.";

@@ -137,7 +137,7 @@ describe('S-05 기록 탭', () => {
     await offline.enqueueCheckin({ clientCheckinId: 'abcdef12-0100', placeId: 'pl_sn_01', method: 'location', locationProof: 'p' });
     wrap(<RecordsScreen />);
     expect(await screen.findByText('아직 기록이 없어요. 다녀온 곳이 있다면 아래 버튼으로 남겨 보세요')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: '가본 곳 고르기' }).every((el) => el.getAttribute('href') === '/pick')).toBe(true);
+    expect(screen.getAllByRole('link', { name: '공개 맛집에서 골라보기' }).every((el) => el.getAttribute('href') === '/pick')).toBe(true);
     expect(await screen.findByText('연결되면 바로 기록할게요')).toBeTruthy();
   });
 
@@ -172,7 +172,7 @@ describe('S-05 기록 탭', () => {
     expect(await screen.findByRole('link', { name: '찐맛집' })).toBeTruthy();
     expect(screen.getByText('컬렉션은 나만 볼 수 있어요')).toBeTruthy();
     await waitFor(() => expect(trackSpy).toHaveBeenCalledWith('list_viewed', { list_type: 'collection' })); // effect에서 보낸다(QA M6 #4)
-    expect(screen.queryByText(/공개/)).toBeNull(); // 공개 범위 선택 UI 없음
+    expect(screen.queryByText(/공개 범위/)).toBeNull(); // 공개 범위 선택 UI 없음
     fireEvent.click(screen.getByRole('button', { name: '+ 새 컬렉션' }));
     const sheet = await screen.findByTestId('new-collection');
     expect(within(sheet).getByRole('button', { name: '만들기' }).hasAttribute('disabled')).toBe(true);
@@ -241,7 +241,7 @@ describe('S-09 가본 곳 고르기', () => {
     expect(screen.getByText('아직 이 동네에 친구 기록이 없어요. 가본 곳을 골라 담거나 친구를 초대해 보세요')).toBeTruthy();
     expect(screen.getByRole('link', { name: '친구 초대하기' }).getAttribute('href')).toBe('/friends');
     expect(await screen.findByText('서연 · 성수 OO국수 5회 · 최근 11.05')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '가본 곳 고르기' }));
+    fireEvent.click(screen.getByRole('button', { name: '공개 맛집에서 골라보기' }));
     expect(replace).toHaveBeenCalledWith('/pick?step=choose&area=all', { scroll: false });
   });
 

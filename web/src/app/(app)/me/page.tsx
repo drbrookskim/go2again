@@ -43,7 +43,7 @@ export default function MePage() {
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-[1.3] text-ink">공개 범위</p>
                 <p className="mt-[var(--spacing-01)] text-[12px] font-medium leading-[1.35] text-ink-muted">
-                  친구 공개 · 링크 공개 · 나만 보기 설정
+                  친구 공개 · 전체공개 · 나만 보기 설정
                 </p>
               </div>
             </div>

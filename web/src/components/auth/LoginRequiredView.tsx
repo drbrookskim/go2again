@@ -49,7 +49,7 @@ function metaForPath(pathname: string): MenuMeta {
   if (pathname === '/pick' || pathname.startsWith('/pick/')) {
     return {
       eyebrow: 'PICK · PLACES',
-      title: '가본 곳 고르기',
+      title: '공개 맛집에서 골라보기',
       description: '공유된 장소에서 가본 곳 담아 두기',
       body: '로그인하면 공유된 맛집을 골라 내 방문예정 목록에 바로 담을 수 있어요.',
     };

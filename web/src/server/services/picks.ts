@@ -6,6 +6,7 @@ import { track } from '@/lib/track';
 import { getPlaceProvider } from '@/server/adapters/place-provider';
 import { prisma, type Tx } from '@/server/db';
 import { parseMvpArea } from './area-list';
+import { friendIdsOf } from './friends';
 import type { PickResult, SeedPlacesResult } from '@/types/api';
 
 const MAX_PICKS_PER_REQUEST = 100;
@@ -24,8 +25,69 @@ export async function listSeedPlaces(userId: string, areaParam: unknown, db = pr
     ? 'all'
     : parseMvpArea(areaParam);
   const places = await getPlaceProvider().listPickable(area);
-  const mineSet = await placesAlreadyMine(userId, places.map((p) => p.placeId), db);
-  return { area, items: places.map((place) => ({ place, alreadyMine: mineSet.has(place.placeId) })) };
+  if (places.length === 0) return { area, items: [] };
+
+  const placeIds = places.map((p) => p.placeId);
+  const [mineSet, friendIds, stats, visits] = await Promise.all([
+    placesAlreadyMine(userId, placeIds, db),
+    friendIdsOf(db, userId),
+    db.placeStat.findMany({
+      where: { placeId: { in: placeIds } },
+      select: {
+        placeId: true,
+        userId: true,
+        visibility: true,
+        user: { select: { visibility: true } },
+      },
+    }),
+    db.visit.findMany({
+      where: { placeId: { in: placeIds }, status: { in: ['counted', 'unverified'] } },
+      select: {
+        placeId: true,
+        userId: true,
+        user: { select: { visibility: true } },
+      },
+    }),
+  ]);
+
+  const friendIdSet = new Set(friendIds);
+  const statVisByKey = new Map<string, string | null>();
+  const ownersByPlace = new Map<string, Map<string, string>>();
+
+  for (const s of stats) {
+    statVisByKey.set(`${s.userId}:${s.placeId}`, s.visibility);
+    let map = ownersByPlace.get(s.placeId);
+    if (!map) {
+      map = new Map();
+      ownersByPlace.set(s.placeId, map);
+    }
+    map.set(s.userId, s.visibility ?? s.user.visibility);
+  }
+  for (const v of visits) {
+    let map = ownersByPlace.get(v.placeId);
+    if (!map) {
+      map = new Map();
+      ownersByPlace.set(v.placeId, map);
+    }
+    if (!map.has(v.userId)) {
+      const override = statVisByKey.get(`${v.userId}:${v.placeId}`);
+      map.set(v.userId, override ?? v.user.visibility);
+    }
+  }
+
+  // 친구공개(맞팔 친구 또는 나) · 전체공개(link) 장소만 노출한다.
+  // 아직 어떤 사용자 기록도 없는 순수 시드 장소는 그대로 노출한다.
+  const filtered = places.filter((place) => {
+    const owners = ownersByPlace.get(place.placeId);
+    if (!owners || owners.size === 0) return true;
+    for (const [ownerId, effVis] of owners.entries()) {
+      if (effVis === 'link') return true;
+      if (effVis === 'friends' && (ownerId === userId || friendIdSet.has(ownerId))) return true;
+    }
+    return false;
+  });
+
+  return { area, items: filtered.map((place) => ({ place, alreadyMine: mineSet.has(place.placeId) })) };
 }
 
 export async function pickPlaces(

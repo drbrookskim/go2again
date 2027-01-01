@@ -22,7 +22,7 @@ import type { CollectionDetailResult, CollectionsResult, MemoResult, Visibility 
 const VISIBILITY_LABELS: Record<Visibility, string> = {
   private: '나만 보기',
   friends: '친구 공개',
-  link: '링크 공개',
+  link: '전체공개',
 };
 
 const ALL_TAB = '__all__';
@@ -790,7 +790,7 @@ export function MobileHomeView({
                   href="/pick"
                   className="inline-flex min-h-[var(--spacing-08)] cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2 px-[var(--spacing-06)] text-sm font-bold leading-[1.25] text-ink transition hover:border-brand/60 hover:bg-brand-soft hover:text-brand active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
-                  가본 곳 고르기
+                  공개 맛집에서 골라보기
                 </Link>
               </div>
             ) : (

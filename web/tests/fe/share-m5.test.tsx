@@ -94,9 +94,9 @@ describe('S-08 공개 범위', () => {
     expect(await screen.findByText('공유한 내 맛집 목록을 누구에게 보여 줄까요?')).toBeTruthy();
     expect((screen.getByRole('radio', { name: '친구 공개' }) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByText('맞팔 친구만 볼 수 있어요')).toBeTruthy();
-    expect(screen.getByText('링크를 가진 누구나 볼 수 있어요')).toBeTruthy();
+    expect(screen.getByText('누구나 볼 수 있고 공유 링크도 열려요')).toBeTruthy();
     expect(screen.getByRole('button', { name: '공유한 내 맛집 지도 링크 만들기' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByText('링크 공개로 바꾸면 만들 수 있어요')).toBeTruthy();
+    expect(screen.getByText('전체공개로 바꾸면 만들 수 있어요')).toBeTruthy();
     expect(screen.getByText('위치는 체크인할 때 한 번만 써요.', { exact: false })).toBeTruthy();
     expect(screen.getByText('이동 경로는 남기지 않아요.', { exact: false })).toBeTruthy();
   });
@@ -106,7 +106,7 @@ describe('S-08 공개 범위', () => {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     wrap(<VisibilityScreen />);
-    fireEvent.click(await screen.findByRole('radio', { name: '링크 공개' }));
+    fireEvent.click(await screen.findByRole('radio', { name: '전체공개' }));
     await waitFor(() => expect(screen.getByRole('button', { name: '공유한 내 맛집 지도 링크 만들기' }).hasAttribute('disabled')).toBe(false));
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ visibility: 'link' });
     fireEvent.click(screen.getByRole('button', { name: '공유한 내 맛집 지도 링크 만들기' }));
@@ -121,10 +121,10 @@ describe('S-08 공개 범위', () => {
         release = () => resolve(ok({ ...ME, visibility: (c.body as { visibility: string }).visibility }));
       });
     wrap(<VisibilityScreen />);
-    fireEvent.click(await screen.findByRole('radio', { name: '링크 공개' }));
+    fireEvent.click(await screen.findByRole('radio', { name: '전체공개' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     // 화면은 이미 링크 공개로 보이지만 요청이 끝나기 전이다
-    expect((screen.getByRole('radio', { name: '링크 공개' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: '전체공개' }) as HTMLInputElement).checked).toBe(true);
     const btn = screen.getByRole('button', { name: '공유한 내 맛집 지도 링크 만들기' });
     expect(btn.hasAttribute('disabled')).toBe(true);
     fireEvent.click(btn);
@@ -137,7 +137,7 @@ describe('S-08 공개 범위', () => {
     handlers['GET /api/me'] = () => ok({ ...ME, visibility: 'link' });
     wrap(<VisibilityScreen />);
     fireEvent.click(await screen.findByRole('radio', { name: '친구 공개' }));
-    expect(await screen.findByText('링크 공개를 껐어요. 이미 보낸 링크는 열리지 않아요')).toBeTruthy();
+    expect(await screen.findByText('전체공개를 껐어요. 이미 보낸 링크는 열리지 않아요')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: '나만 보기' }));
     expect(await screen.findByText('친구에게도 보이지 않아요')).toBeTruthy();
   });
@@ -147,7 +147,7 @@ describe('S-08 공개 범위', () => {
     wrap(<VisibilityScreen />);
     fireEvent.click(await screen.findByRole('radio', { name: '나만 보기' }));
     expect(await screen.findByText('친구에게도 보이지 않아요')).toBeTruthy();
-    expect(screen.queryByText('링크 공개를 껐어요. 이미 보낸 링크는 열리지 않아요')).toBeNull();
+    expect(screen.queryByText('전체공개를 껐어요. 이미 보낸 링크는 열리지 않아요')).toBeNull();
   });
 
   test('S-08 저장 실패: "바꾸지 못했어요" + [ 다시 시도 ], 선택은 이전 값으로', async () => {
