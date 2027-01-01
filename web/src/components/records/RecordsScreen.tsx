@@ -204,11 +204,11 @@ function AllTab() {
     <div className="space-y-[var(--spacing-04)] px-[var(--spacing-05)] pt-[var(--spacing-04)]">
       {pendingLine}
 
-      {/* 실제방문 / 방문예정 탭 메뉴 */}
+      {/* 실제방문 / 방문예정 알약(pill) 탭 메뉴 */}
       <div
         role="tablist"
         aria-label="방문 구분"
-        className="soft-seg grid grid-cols-2 gap-1 rounded-[var(--radius-control)] p-1"
+        className="soft-seg grid grid-cols-2 gap-1 rounded-full p-1"
       >
         <button
           ref={actualTabRef}
@@ -220,7 +220,7 @@ function AllTab() {
           tabIndex={subTab === 'actual' ? 0 : -1}
           onClick={() => setSubTab('actual')}
           onKeyDown={handleSubTabKeyDown}
-          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-nested)] px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
+          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
             subTab === 'actual'
               ? 'soft-seg-active font-bold'
               : 'font-semibold text-ink-muted hover:text-ink'
@@ -246,7 +246,7 @@ function AllTab() {
           tabIndex={subTab === 'planned' ? 0 : -1}
           onClick={() => setSubTab('planned')}
           onKeyDown={handleSubTabKeyDown}
-          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-nested)] px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
+          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
             subTab === 'planned'
               ? 'soft-seg-active font-bold'
               : 'font-semibold text-ink-muted hover:text-ink'
