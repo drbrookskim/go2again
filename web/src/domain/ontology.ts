@@ -3,7 +3,7 @@
 //   서비스 내부는 '나 ↔ 친구 ↔ 맛집 ↔ 동네/범주'의 관계 네트워크로 표현한다.
 import { AREA_LABELS, AREA_SHORT_LABELS, PROMOTION_MIN_VISITS, isOneOf, MVP_AREAS } from './constants';
 import { shortRegionFromAddress } from './format';
-import type { Area } from '@/types/api';
+import type { Area, Visibility } from '@/types/api';
 
 // ───────── 1. 개체 (Entity) ─────────
 export type OntologyEntityKind = 'person' | 'place' | 'area' | 'category';
@@ -78,6 +78,8 @@ export type PlaceNode = {
       memo: string | null;
     }>;
     myMemo: string | null;
+    /** 이 장소에 적용된 내 공유 범위(장소별 설정 ?? 계정 기본값) */
+    myVisibility?: Visibility;
     /** 사용자별 최신 한줄 메모(최신순 정렬: 0번이 가장 마지막에 남긴 사용자의 메모) */
     memos?: PlaceMemoEntry[];
     totalTaggers: number;
@@ -177,6 +179,7 @@ export type RawPlaceInput = {
   lat: number;
   lng: number;
   address: string | null;
+  myVisibility?: Visibility;
 };
 
 export type RawTagInput = {
@@ -409,6 +412,7 @@ export function buildOntologyGraph(input: {
         myPlanned: !myTag && Boolean(myPlan),
         plannedOrigin: myPlan?.origin,
         myMemo: myTag?.memo ?? null,
+        ...(pl.myVisibility ? { myVisibility: pl.myVisibility } : {}),
         memos,
         friendTaggers: friendTags.map((ft) => ({
           userId: ft.userId,

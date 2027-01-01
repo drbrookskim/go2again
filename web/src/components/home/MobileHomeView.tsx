@@ -15,8 +15,15 @@ import { formatPlaceRegion } from '@/domain/format';
 import { formatMonthDayKst } from '@/domain/time';
 import type { OntologyGraph, PlaceMemoEntry, PlaceNode, PlaceTier } from '@/domain/ontology';
 import { apiFetch, type ApiFailureKind } from '@/lib/fetch-api';
+import { getMutationVersion, markDataMutated } from '@/lib/mutation-sync';
 import { useApiQuery } from '@/lib/use-api-query';
-import type { CollectionDetailResult, CollectionsResult, MemoResult } from '@/types/api';
+import type { CollectionDetailResult, CollectionsResult, MemoResult, Visibility } from '@/types/api';
+
+const VISIBILITY_LABELS: Record<Visibility, string> = {
+  private: '나만 보기',
+  friends: '친구 공개',
+  link: '링크 공개',
+};
 
 const ALL_TAB = '__all__';
 const AUTO_CAT_PREFIX = 'cat:';
@@ -31,6 +38,7 @@ type CirclePlace = {
   areaLabel: string | null;
   highlighted: boolean;
   tierLabel: string | null;
+  visibility?: Visibility;
   memos: PlaceMemoEntry[];
 };
 
@@ -126,6 +134,7 @@ function circlePlacesFromGraph(graph: OntologyGraph | null, meName: string): Cir
     areaLabel: p.props.areaLabel || null,
     highlighted: p.props.tier === 'shared' || p.props.tier === 'hub',
     tierLabel: p.props.tier === 'hub' ? '공동 허브' : p.props.tier === 'shared' ? '공동 맛집' : null,
+    visibility: p.props.myVisibility,
     memos: resolvePlaceMemos(p, meName),
   }));
 }
@@ -262,7 +271,17 @@ function PlaceBubbleGrid({
                     <span className="truncate text-[15px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
                       {displayName}
                     </span>
-                    {place.tierLabel ? (
+                    {place.visibility ? (
+                      <span
+                        className={`shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                          place.visibility === 'private'
+                            ? 'border-line bg-surface-2/80 text-ink-muted'
+                            : 'border-brand/35 bg-brand-soft text-brand'
+                        }`}
+                      >
+                        {VISIBILITY_LABELS[place.visibility]}
+                      </span>
+                    ) : place.tierLabel ? (
                       <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border border-brand/35 bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand">
                         {place.tierLabel}
                       </span>
@@ -343,7 +362,17 @@ function PlaceBubbleGrid({
                       className="place-medallion-icon relative transition-colors duration-200"
                     />
                   </span>
-                  {place.tierLabel ? (
+                  {place.visibility ? (
+                    <span
+                      className={`shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                        place.visibility === 'private'
+                          ? 'border-line bg-surface-2/80 text-ink-muted'
+                          : 'border-brand/35 bg-brand-soft text-brand'
+                      }`}
+                    >
+                      {VISIBILITY_LABELS[place.visibility]}
+                    </span>
+                  ) : place.tierLabel ? (
                     <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border border-brand/35 bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand">
                       {place.tierLabel}
                     </span>
@@ -429,8 +458,10 @@ export function MobileHomeView({
   graphErrorKind?: ApiFailureKind;
   onRetryGraph: () => void;
 }) {
+  const [mountMutation] = useState(() => getMutationVersion());
   const collectionsQuery = useApiQuery<CollectionsResult>('/api/collections', {
     initialData: initialCollections,
+    revalidateOnMount: mountMutation > 0,
   });
   const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
   const [creating, setCreating] = useState(false);
@@ -480,6 +511,7 @@ export function MobileHomeView({
       };
       return { ...prev, memos: [nextEntry, ...others] };
     });
+    markDataMutated();
     window.dispatchEvent(new CustomEvent('dg:checkin-recorded'));
   }
 

@@ -10,9 +10,10 @@ import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
-import { SketchFlag, SketchFriends, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
+import { SketchArrowLeft, SketchFlag, SketchFriends, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
 import { formatFriendVisitLine, formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
+import { markDataMutated } from '@/lib/mutation-sync';
 import { useApiQuery } from '@/lib/use-api-query';
 import type {
   MemoResult,
@@ -69,6 +70,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
       return;
     }
     q.setData((d) => ({ ...d, myVisibility: r.data.visibility }));
+    markDataMutated();
     const opt = PLACE_VISIBILITY_OPTIONS.find((o) => o.value === r.data.visibility);
     if (opt) showToast(opt.toast);
   }
@@ -95,7 +97,9 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     q.setData((d) => ({
       ...d,
       myLatestVisit: { visitId: r.data.visitId, memo: r.data.memo },
+      saved: true,
     }));
+    markDataMutated();
     window.dispatchEvent(new CustomEvent('dg:checkin-recorded'));
     showToast(r.data.memo ? '한줄 메모를 저장했어요' : '한줄 메모를 지웠어요');
   }
@@ -125,32 +129,45 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
   }
 
   const header = (title: string | null) => (
-    <header className="flex min-h-14 items-center gap-2 px-2">
+    <header className="flex min-h-14 items-center gap-[var(--spacing-03)] px-[var(--spacing-04)] py-[var(--spacing-03)]">
       <button
         type="button"
         onClick={() => router.back()}
         aria-label={T.BACK}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+        title={T.BACK}
+        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2/80 text-ink transition hover:border-brand/50 hover:bg-brand-soft hover:text-brand active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        <span aria-hidden="true">&lt;</span>
+        <SketchArrowLeft size={16} />
       </button>
-      {title ? <h1 className="flex-1 truncate pr-2 text-right text-lg font-bold md:text-left md:text-2xl">{title}</h1> : null}
+      {title ? (
+        <h1 className="min-w-0 flex-1 truncate text-lg font-bold leading-[1.25] tracking-[-0.02em] text-ink">
+          {title}
+        </h1>
+      ) : null}
     </header>
   );
 
   if (q.status === 'loading') {
     return (
-      <section>
-        {header(null)}
-        <Skeleton />
+      <section className="px-[var(--spacing-05)] pt-[var(--spacing-04)]">
+        <div className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
+          {header(null)}
+          <div className="px-[var(--spacing-05)] pb-[var(--spacing-05)]">
+            <Skeleton />
+          </div>
+        </div>
       </section>
     );
   }
   if (q.status === 'error') {
     return (
-      <section>
-        {header(null)}
-        <ErrorState kind={q.kind} onRetry={q.retry} />
+      <section className="px-[var(--spacing-05)] pt-[var(--spacing-04)]">
+        <div className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
+          {header(null)}
+          <div className="px-[var(--spacing-05)] pb-[var(--spacing-05)]">
+            <ErrorState kind={q.kind} onRetry={q.retry} />
+          </div>
+        </div>
       </section>
     );
   }
@@ -158,7 +175,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
   const { place, friendRecords, myRecord, myLatestVisit, myVisibility = 'friends', saved, needsCheck, externalRating } = q.data;
   const hasPlaceInfo = Boolean(place.address || place.phone);
   return (
-    <section className="px-[var(--spacing-05)] pt-[var(--spacing-03)]">
+    <section className="px-[var(--spacing-05)] pt-[var(--spacing-04)]">
       <div className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
       {header(place.name)}
       <div className="flex items-center gap-[var(--spacing-04)] px-[var(--spacing-05)] pb-[var(--spacing-04)]">

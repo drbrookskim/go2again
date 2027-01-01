@@ -5,6 +5,7 @@
 //   앱을 켜 둔 채 연결이 돌아오면 보내기만 하고 S-03은 다음 앱 진입 때 띄운다(WF S-02 EX-03).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/feedback/ToastProvider';
+import { markDataMutated } from '@/lib/mutation-sync';
 import { flushOfflineQueue, takeOfflineOutcomes, type OfflineOutcome } from '@/lib/offline-queue';
 import { trackClient } from '@/lib/track-client';
 import type { CheckinResult, EntryPoint } from '@/types/api';
@@ -53,6 +54,7 @@ export function CheckinProvider({ children, flushOnMount = true }: { children: R
       setResults((prev) => [...prev, { result, offline: false }]);
       setRecordedVersion((v) => v + 1);
       if (typeof window !== 'undefined') {
+        markDataMutated();
         window.dispatchEvent(new CustomEvent('dg:checkin-recorded', { detail: { placeId: result.placeId } }));
       }
     },

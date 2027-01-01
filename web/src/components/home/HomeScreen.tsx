@@ -2,6 +2,7 @@
 // S-01 홈(모바일 전용): 상단 원형 계정 아이콘 → 폴더 탭(사용자 컬렉션) → 3열 원형 가게 그리드(스크롤).
 import { useEffect, useState } from 'react';
 import type { OntologyGraph } from '@/domain/ontology';
+import { getMutationVersion } from '@/lib/mutation-sync';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { CollectionsResult } from '@/types/api';
 import { MobileHomeView } from './MobileHomeView';
@@ -19,9 +20,11 @@ export function HomeScreen({
   initialGraph?: OntologyGraph;
   initialCollections?: CollectionsResult;
 } = {}) {
+  const [mountMutation] = useState(() => getMutationVersion());
   const [version, setVersion] = useState(0);
-  const q = useApiQuery<OntologyGraph>(`/api/network?v=${version}`, {
+  const q = useApiQuery<OntologyGraph>(`/api/network?v=${version}&m=${mountMutation}`, {
     initialData: initialGraph,
+    revalidateOnMount: mountMutation > 0,
   });
   const activeGraph = q.status === 'success' ? q.data : null;
 

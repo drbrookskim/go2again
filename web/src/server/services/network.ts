@@ -9,15 +9,17 @@ import {
   type RawPlanInput,
   type RawTagInput,
 } from '@/domain/ontology';
+import { isOneOf, VISIBILITY } from '@/domain/constants';
 import { visibleToFriend } from '@/domain/privacy';
 import { prisma } from '@/server/db';
+import type { Visibility } from '@/types/api';
 
 export async function getOntologyNetwork(userId: string, db = prisma): Promise<OntologyGraph> {
-  // 1라운드: 내 정보·친구 관계·내 담은/저장 장소를 병렬 조회(중복 friendship·user 조회 제거)
-  const [me, friendships, myPickedStats, mySaves] = await Promise.all([
+  // 1라운드: 내 정보·친구 관계·내 담은/저장 장소·장소별 공개 범위를 병렬 조회
+  const [me, friendships, myPickedStats, mySaves, myVisStats] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, handle: true, image: true },
+      select: { id: true, name: true, handle: true, image: true, visibility: true },
     }),
     db.friendship.findMany({
       where: { OR: [{ userLowId: userId }, { userHighId: userId }] },
@@ -61,7 +63,16 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
       orderBy: { savedAt: 'desc' },
       take: 120,
     }),
+    db.placeStat.findMany({
+      where: { userId, visibility: { not: null } },
+      select: { placeId: true, visibility: true },
+    }),
   ]);
+  const accountVis: Visibility = isOneOf(VISIBILITY, me?.visibility) ? me.visibility : 'friends';
+  const myVisByPlace = new Map<string, Visibility>();
+  for (const s of myVisStats) {
+    if (isOneOf(VISIBILITY, s.visibility)) myVisByPlace.set(s.placeId, s.visibility);
+  }
 
   const channelByFriend = new Map<string, string>();
   const friendIds: string[] = [];
@@ -156,6 +167,7 @@ export async function getOntologyNetwork(userId: string, db = prisma): Promise<O
       lat: p.lat,
       lng: p.lng,
       address: p.address,
+      myVisibility: myVisByPlace.get(p.id) ?? accountVis,
     });
   };
 

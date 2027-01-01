@@ -11,6 +11,7 @@ import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog';
 import { apiFetch } from '@/lib/fetch-api';
+import { markDataMutated } from '@/lib/mutation-sync';
 import { trackClient } from '@/lib/track-client';
 import { useApiQuery } from '@/lib/use-api-query';
 import { useOfflinePending } from '@/lib/use-offline-pending';
@@ -88,6 +89,7 @@ function AllTab() {
       return;
     }
     showToast(`${deleteTarget.name} 기록을 삭제했어요`);
+    markDataMutated();
     setDeleteTarget(null);
     retry();
   }
