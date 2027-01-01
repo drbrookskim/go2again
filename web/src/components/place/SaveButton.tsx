@@ -15,10 +15,11 @@ type Props = {
   placeName: string;
   saved: boolean;
   source: SaveSource;
+  compact?: boolean;
   onChange?: (saved: boolean) => void;
 };
 
-export function SaveButton({ placeId, placeName, saved, source, onChange }: Props) {
+export function SaveButton({ placeId, placeName, saved, source, compact = false, onChange }: Props) {
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -49,7 +50,10 @@ export function SaveButton({ placeId, placeName, saved, source, onChange }: Prop
       aria-label={`${placeName} ${saved ? SAVED : SAVE}`}
       onClick={() => void toggle()}
       disabled={busy}
-      className={buttonClass(saved ? 'primary' : 'secondary', 'min-w-20')}
+      className={buttonClass(
+        saved ? 'primary' : 'secondary',
+        compact ? 'min-h-9 shrink-0 whitespace-nowrap px-3.5 text-xs' : 'min-w-20',
+      )}
     >
       {saved ? SAVED : SAVE}
     </button>

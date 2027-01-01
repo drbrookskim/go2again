@@ -128,7 +128,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
     showToast(r.ok ? T.REPORT_THANKS : queryErrorMessage(r.kind));
   }
 
-  const header = (title: string | null) => (
+  const header = (title: string | null, rightAction?: React.ReactNode) => (
     <header className="flex min-h-14 items-center gap-[var(--spacing-03)] px-[var(--spacing-04)] py-[var(--spacing-03)]">
       <button
         type="button"
@@ -144,6 +144,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
           {title}
         </h1>
       ) : null}
+      {rightAction ? <div className="shrink-0">{rightAction}</div> : null}
     </header>
   );
 
@@ -177,7 +178,17 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
   return (
     <section className="px-[var(--spacing-05)] pt-[var(--spacing-04)]">
       <div className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
-      {header(place.name)}
+      {header(
+        place.name,
+        <SaveButton
+          placeId={place.placeId}
+          placeName={place.name}
+          saved={saved}
+          source="place_detail"
+          compact
+          onChange={(next) => q.setData((d) => ({ ...d, saved: next }))}
+        />,
+      )}
       <div className="flex items-center gap-[var(--spacing-04)] px-[var(--spacing-05)] pb-[var(--spacing-04)]">
         <span className="place-medallion relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
           <span aria-hidden="true" className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
@@ -308,15 +319,6 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
       </div>
 
       <div className="flex flex-col gap-3 border-t border-warm-border px-4 py-4">
-        <div>
-          <SaveButton
-            placeId={place.placeId}
-            placeName={place.name}
-            saved={saved}
-            source="place_detail"
-            onChange={(next) => q.setData((d) => ({ ...d, saved: next }))}
-          />
-        </div>
         {externalRating ? (
           <p data-testid="google-rating-ref" className="text-sm text-ink-muted">
             {T.googleRatingLine(externalRating.rating, externalRating.userRatingCount)}
