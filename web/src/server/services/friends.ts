@@ -72,25 +72,62 @@ export async function visibleFriendIdsOf(db: Tx, userId: string): Promise<string
 }
 
 export async function listFriends(userId: string, db: Tx = prisma): Promise<FriendsResult> {
-  const ids = await friendIdsOf(db, userId);
-  const users = await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, image: true } });
+  const [meUser, ids, pending, outgoing] = await Promise.all([
+    db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, handle: true, image: true } }),
+    friendIdsOf(db, userId),
+    db.friendRequest.findMany({
+      where: { toUserId: userId, status: 'pending' },
+      include: { fromUser: { select: { id: true, name: true, handle: true, image: true } } },
+      orderBy: { createdAt: 'desc' },
+    }),
+    db.friendRequest.findMany({
+      where: { fromUserId: userId, status: 'pending' },
+      include: { toUser: { select: { id: true, name: true, handle: true, image: true } } },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+
+  const users = ids.length
+    ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, handle: true, image: true } })
+    : [];
   const friends: UserRef[] = users
-    .map((u) => ({ userId: u.id, name: u.name, ...(u.image ? { image: u.image } : {}) }))
+    .map((u) => ({
+      userId: u.id,
+      name: u.name,
+      handle: u.handle,
+      ...(u.image ? { image: u.image } : {}),
+    }))
     .sort(compareByName);
 
-  const pending = await db.friendRequest.findMany({
-    where: { toUserId: userId, status: 'pending' },
-    include: { fromUser: { select: { id: true, name: true, image: true } } },
-    orderBy: { createdAt: 'desc' },
-  });
   return {
+    ...(meUser
+      ? {
+          me: {
+            userId: meUser.id,
+            name: meUser.name,
+            handle: meUser.handle,
+            ...(meUser.image ? { image: meUser.image } : {}),
+          },
+        }
+      : {}),
     friends,
     incomingRequests: pending.map((r) => ({
       requestId: r.id,
       from: {
         userId: r.fromUser.id,
         name: r.fromUser.name,
+        handle: r.fromUser.handle,
         ...(r.fromUser.image ? { image: r.fromUser.image } : {}),
+      },
+      channel: r.channel as 'contacts' | 'request',
+    })),
+    outgoingRequests: outgoing.map((r) => ({
+      requestId: r.id,
+      to: {
+        userId: r.toUser.id,
+        name: r.toUser.name,
+        handle: r.toUser.handle,
+        ...(r.toUser.image ? { image: r.toUser.image } : {}),
       },
       channel: r.channel as 'contacts' | 'request',
     })),

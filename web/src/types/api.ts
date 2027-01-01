@@ -88,7 +88,7 @@ export type Platform = 'app' | 'web';
 export type ZeroOrigin = 'saved' | 'picked' | 'unverified' | 'held';
 
 export type PlaceSummary = { placeId: string; name: string; area: Area; category: string; address?: string | null };
-export type UserRef = { userId: string; name: string; image?: string | null };
+export type UserRef = { userId: string; name: string; handle?: string | null; image?: string | null };
 /** "N회 방문 · 최근 MM.DD" */
 export type VisitLine = { visitCount: number; lastVisitedAt: string | null };
 
@@ -238,7 +238,13 @@ export type MemoResult = { visitId: string; memo: string | null };
 // ───────────────────────── C. 친구 연결·가입 (M2) ─────────────────────────
 
 export type IncomingFriendRequest = { requestId: string; from: UserRef; channel: 'contacts' | 'request' };
-export type FriendsResult = { friends: UserRef[]; incomingRequests: IncomingFriendRequest[] };
+export type OutgoingFriendRequest = { requestId: string; to: UserRef; channel: 'contacts' | 'request' };
+export type FriendsResult = {
+  me?: UserRef;
+  friends: UserRef[];
+  incomingRequests: IncomingFriendRequest[];
+  outgoingRequests?: OutgoingFriendRequest[];
+};
 export type FriendRemoveResult = { userId: string; removed: boolean };
 
 export type FriendRequestCreate = { toUserId: string; channel: 'contacts' | 'request' };
