@@ -349,9 +349,9 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
               </span>
             </div>
 
-            {/* 하단 아바타 그룹 + 한줄 메모 바 */}
-            <div className="flex items-center justify-between gap-2 rounded-[12px] border border-line/70 bg-surface-2/65 px-3 py-2.5">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+            {/* 하단 아바타 그룹 + 말풍선 한줄 메모 */}
+            <div className="flex items-end gap-2.5 px-0.5 pb-0.5">
+              <div className="mb-1 shrink-0">
                 <AvatarGroup
                   items={item.avatars}
                   max={3}
@@ -359,13 +359,16 @@ export function HeroSwipeDeck({ items }: { items: SwipeDeckCardData[] }) {
                   reverseOrder
                   label="참여자"
                 />
-                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink/90">
-                  {item.memo}
-                </span>
               </div>
-              <span className="shrink-0 rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
-                네이버·카카오
-              </span>
+              <div className="relative min-w-0 flex-1 rounded-[16px] rounded-bl-[4px] border border-line/80 bg-surface-2/90 px-3 py-2 shadow-sm">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-[5px] bottom-2.5 h-2.5 w-2.5 rotate-45 border-b border-l border-line/80 bg-surface-2"
+                />
+                <p className="relative truncate text-[12px] font-medium leading-[1.35] text-ink/95">
+                  {item.memo}
+                </p>
+              </div>
             </div>
 
             {/* 스와이프 스탬프 (우측: MY / 좌측: NEXT) */}
