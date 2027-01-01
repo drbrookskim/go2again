@@ -1,0 +1,79 @@
+'use client';
+// 홈 화면 하단 인터랙티브 데모 지연 로드 + 접기/펼치기 래퍼.
+// 초기 번들·DOM 크기를 줄이고, 사용자가 원할 때만 체험 데모를 펼쳐 볼 수 있게 한다.
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import { Skeleton } from '@/components/states/Skeleton';
+
+const HowItWorksInteractive = dynamic(
+  () => import('./HowItWorksInteractive').then((m) => m.HowItWorksInteractive),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="py-[var(--spacing-04)]">
+        <Skeleton />
+      </div>
+    ),
+  },
+);
+
+export function HomeDemoDisclosure({
+  ctaHref,
+  defaultOpen = false,
+}: {
+  ctaHref: string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div id="how" className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="home-demo-panel"
+        onClick={() => setOpen((v) => !v)}
+        className="group flex min-h-[var(--spacing-10)] w-full cursor-pointer items-center justify-between gap-[var(--spacing-04)] px-[var(--spacing-05)] py-[var(--spacing-04)] text-start text-ink transition hover:bg-surface-2/70 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+      >
+        <span className="min-w-0">
+          <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-brand">
+            INTERACTIVE DEMO
+          </span>
+          <span className="mt-[var(--spacing-01)] block text-sm font-bold leading-[1.3] text-ink">
+            공동 맛집 네트워크 미리 체험하기
+          </span>
+          <span className="mt-[var(--spacing-01)] block text-[12px] font-medium leading-[1.35] text-ink-muted">
+            {open ? '탭해서 접기' : '맛집 등록부터 친구 맞태깅까지 직접 눌러 볼 수 있어요'}
+          </span>
+        </span>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 text-ink-muted transition-transform duration-200 group-hover:text-brand ${
+            open ? 'rotate-180 text-brand' : ''
+          }`}
+        >
+          <path
+            d="M6.5 9.5L12 15L17.5 9.5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+
+      {open ? (
+        <div
+          id="home-demo-panel"
+          className="border-t border-line/70 p-[var(--spacing-04)]"
+        >
+          <HowItWorksInteractive ctaHref={ctaHref} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
