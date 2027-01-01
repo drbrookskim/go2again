@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/states/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
 import { SketchArrowLeft, SketchFlag, SketchFriends, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
+import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { formatFriendVisitLine, formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
 import { markDataMutated } from '@/lib/mutation-sync';
@@ -292,29 +293,18 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
             <SketchShield size={15} className="text-brand" />
             공유 범위
           </span>
-          <div
+          <SpringTabPill
+            ariaLabel="이 장소 공유 범위"
             role="group"
-            aria-label="이 장소 공유 범위"
-            className="soft-seg inline-flex shrink-0 items-center gap-0.5 rounded-full p-0.5"
-          >
-            {PLACE_VISIBILITY_OPTIONS.map((opt) => {
-              const active = myVisibility === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={active}
-                  disabled={savingVisibility}
-                  onClick={() => void changeVisibility(opt.value)}
-                  className={`min-h-8 cursor-pointer whitespace-nowrap rounded-full px-2.5 text-[11px] transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 ${
-                    active ? 'soft-seg-active font-bold' : 'font-semibold text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+            size="sm"
+            value={myVisibility}
+            disabled={savingVisibility}
+            onChange={(next) => void changeVisibility(next)}
+            options={PLACE_VISIBILITY_OPTIONS.map((opt) => ({
+              value: opt.value,
+              label: opt.label,
+            }))}
+          />
         </div>
       </div>
 

@@ -12,6 +12,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
 import { SketchUser } from '@/components/ui/SketchIcons';
+import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { formatPlaceRegion } from '@/domain/format';
 import { formatMonthDayKst } from '@/domain/time';
@@ -1022,52 +1023,43 @@ export function MobileHomeView({
           <span className="min-w-0 truncate text-[11px] font-bold tracking-[0.02em] text-ink-muted">
             {activeCategory ?? activeCollection?.name ?? '전체'}
           </span>
-          <div
+          <SpringTabPill
+            ariaLabel="보기 방식"
             role="group"
-            aria-label="보기 방식"
-            className="soft-seg inline-flex shrink-0 items-center gap-0.5 rounded-full p-0.5"
-          >
-            <button
-              type="button"
-              aria-label="리스트 보기"
-              title="리스트 보기"
-              aria-pressed={viewMode === 'list'}
-              onClick={() => changeViewMode('list')}
-              className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
-                viewMode === 'list'
-                  ? 'soft-seg-active'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M8 6h12" />
-                <path d="M8 12h12" />
-                <path d="M8 18h12" />
-                <path d="M4 6h.01" />
-                <path d="M4 12h.01" />
-                <path d="M4 18h.01" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              aria-label="카드 보기"
-              title="카드 보기"
-              aria-pressed={viewMode === 'grid'}
-              onClick={() => changeViewMode('grid')}
-              className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
-                viewMode === 'grid'
-                  ? 'soft-seg-active'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-                <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-                <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-              </svg>
-            </button>
-          </div>
+            size="xs"
+            value={viewMode}
+            onChange={(next) => changeViewMode(next)}
+            options={[
+              {
+                value: 'list',
+                ariaLabel: '리스트 보기',
+                title: '리스트 보기',
+                label: (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M8 6h12" />
+                    <path d="M8 12h12" />
+                    <path d="M8 18h12" />
+                    <path d="M4 6h.01" />
+                    <path d="M4 12h.01" />
+                    <path d="M4 18h.01" />
+                  </svg>
+                ),
+              },
+              {
+                value: 'grid',
+                ariaLabel: '카드 보기',
+                title: '카드 보기',
+                label: (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+                    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+                    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                  </svg>
+                ),
+              },
+            ]}
+          />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {activeTab === ALL_TAB || activeCategory !== null ? (

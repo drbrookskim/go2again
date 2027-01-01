@@ -9,6 +9,7 @@ import { PageHero } from '@/components/layout/PageHero';
 import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog';
+import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
 import { markDataMutated } from '@/lib/mutation-sync';
@@ -86,8 +87,6 @@ function AllTab() {
   const [subTab, setSubTab] = useState<SubTab>('actual');
   const [deleteTarget, setDeleteTarget] = useState<{ placeId: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const actualTabRef = useRef<HTMLButtonElement | null>(null);
-  const plannedTabRef = useRef<HTMLButtonElement | null>(null);
   const { retry } = q;
 
   async function confirmDelete() {
@@ -181,87 +180,57 @@ function AllTab() {
     );
   }
 
-  function handleSubTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const next: SubTab = subTab === 'actual' ? 'planned' : 'actual';
-      setSubTab(next);
-      (next === 'actual' ? actualTabRef : plannedTabRef).current?.focus();
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      setSubTab('actual');
-      actualTabRef.current?.focus();
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      setSubTab('planned');
-      plannedTabRef.current?.focus();
-    }
-  }
-
   const activeRows = subTab === 'actual' ? actualRows : plannedRows;
 
   return (
     <div className="space-y-[var(--spacing-04)] px-[var(--spacing-05)] pt-[var(--spacing-04)]">
       {pendingLine}
 
-      {/* 실제방문 / 방문예정 알약(pill) 탭 메뉴 */}
-      <div
+      {/* 실제방문 / 방문예정 탄성 알약(SpringTabPill) 탭 메뉴 */}
+      <SpringTabPill
+        ariaLabel="방문 구분"
         role="tablist"
-        aria-label="방문 구분"
-        className="soft-seg grid grid-cols-2 gap-1 rounded-full p-1"
-      >
-        <button
-          ref={actualTabRef}
-          id="records-subtab-actual"
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'actual'}
-          aria-controls="records-subpanel-actual"
-          tabIndex={subTab === 'actual' ? 0 : -1}
-          onClick={() => setSubTab('actual')}
-          onKeyDown={handleSubTabKeyDown}
-          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
-            subTab === 'actual'
-              ? 'soft-seg-active font-bold'
-              : 'font-semibold text-ink-muted hover:text-ink'
-          }`}
-        >
-          <span>{T.ACTUAL_VISITS}</span>
-          <span
-            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none ${
-              subTab === 'actual' ? 'bg-brand-soft text-brand' : 'bg-surface-2 text-ink-muted'
-            }`}
-          >
-            {actualCount}
-          </span>
-        </button>
-
-        <button
-          ref={plannedTabRef}
-          id="records-subtab-planned"
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'planned'}
-          aria-controls="records-subpanel-planned"
-          tabIndex={subTab === 'planned' ? 0 : -1}
-          onClick={() => setSubTab('planned')}
-          onKeyDown={handleSubTabKeyDown}
-          className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${
-            subTab === 'planned'
-              ? 'soft-seg-active font-bold'
-              : 'font-semibold text-ink-muted hover:text-ink'
-          }`}
-        >
-          <span>{T.PLANNED_VISITS}</span>
-          <span
-            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none ${
-              subTab === 'planned' ? 'bg-brand-soft text-brand' : 'bg-surface-2 text-ink-muted'
-            }`}
-          >
-            {plannedCount}
-          </span>
-        </button>
-      </div>
+        size="md"
+        fullWidth
+        value={subTab}
+        onChange={(next) => setSubTab(next)}
+        options={[
+          {
+            value: 'actual',
+            id: 'records-subtab-actual',
+            controls: 'records-subpanel-actual',
+            label: (
+              <span className="inline-flex items-center gap-2">
+                <span>{T.ACTUAL_VISITS}</span>
+                <span
+                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none ${
+                    subTab === 'actual' ? 'bg-brand-soft text-brand' : 'bg-surface-2 text-ink-muted'
+                  }`}
+                >
+                  {actualCount}
+                </span>
+              </span>
+            ),
+          },
+          {
+            value: 'planned',
+            id: 'records-subtab-planned',
+            controls: 'records-subpanel-planned',
+            label: (
+              <span className="inline-flex items-center gap-2">
+                <span>{T.PLANNED_VISITS}</span>
+                <span
+                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none ${
+                    subTab === 'planned' ? 'bg-brand-soft text-brand' : 'bg-surface-2 text-ink-muted'
+                  }`}
+                >
+                  {plannedCount}
+                </span>
+              </span>
+            ),
+          },
+        ]}
+      />
 
       {/* 선택된 탭의 균일 리스트 패널 */}
       <div
@@ -309,21 +278,6 @@ export function RecordsScreen() {
   const pathname = usePathname();
   const tab = params.get('tab') === 'collections' ? 'collections' : 'all';
 
-  const chip = (key: 'all' | 'collections', label: string) => (
-    <button
-      type="button"
-      aria-pressed={tab === key}
-      onClick={() => router.replace(key === 'all' ? pathname : `${pathname}?tab=collections`, { scroll: false })}
-      className={`min-h-[36px] cursor-pointer whitespace-nowrap rounded-full px-[var(--spacing-05)] text-sm leading-[1.25] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-        tab === key
-          ? 'soft-seg-active font-bold'
-          : 'font-semibold text-ink-muted hover:text-ink'
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <section>
       <PageHero
@@ -341,14 +295,19 @@ export function RecordsScreen() {
         }
         actions={
           <div className="flex flex-wrap items-center justify-between gap-[var(--spacing-03)]">
-            <div
+            <SpringTabPill
+              ariaLabel={T.RECORDS_TITLE}
               role="group"
-              aria-label={T.RECORDS_TITLE}
-              className="soft-seg inline-flex items-center gap-0.5 rounded-full p-1"
-            >
-              {chip('all', T.TAB_ALL)}
-              {chip('collections', T.TAB_COLLECTIONS)}
-            </div>
+              size="md"
+              value={tab}
+              onChange={(key) =>
+                router.replace(key === 'all' ? pathname : `${pathname}?tab=collections`, { scroll: false })
+              }
+              options={[
+                { value: 'all', label: T.TAB_ALL },
+                { value: 'collections', label: T.TAB_COLLECTIONS },
+              ]}
+            />
             <Link
               href="/pick"
               className="inline-flex min-h-[var(--spacing-08)] cursor-pointer items-center whitespace-nowrap rounded-full border border-line bg-surface px-[var(--spacing-04)] text-sm font-semibold leading-[1.25] text-ink shadow-sm transition hover:border-brand/50 hover:text-brand active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
