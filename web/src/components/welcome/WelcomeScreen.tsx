@@ -1,6 +1,7 @@
 // 홈(/) · 서비스 소개(/welcome, /onboarding) 화면.
 // 현재 앱의 5탭 구조(홈 · MY · 북마크 · 친구 · 설정)와 실제 기능(장소별 공유 범위 · 한줄 메모 · 공개 맛집 골라보기 · 외부 지도 앱 연동)에 맞춰 구성한다.
 // 모바일 단독(max-w-[480px]) · IBM Carbon 토큰($spacing-01~$spacing-13) & 반경 토큰 통일.
+import Image from 'next/image';
 import Link from 'next/link';
 import { BottomTabs } from '@/components/layout/BottomTabs';
 import { Avatar } from '@/components/ui/Avatar';
@@ -149,20 +150,35 @@ export function WelcomeScreen({
             : 'pb-[calc(var(--spacing-08)+var(--bottom-safe))]'
         }`}
       >
-        {/* 1. 상단 히어로 (Eyebrow · 최대 크기 Headline · Subheadline · Filled Primary / Outlined Secondary · Product Preview Media) */}
+        {/* 1. 상단 히어로 (전체 일러스트 배경 + 그라데이션 스크림 · 글래스 미리보기 카드) */}
         <section
           aria-labelledby="home-hero-heading"
-          className="soft-card relative overflow-hidden rounded-[var(--radius-panel)] p-[var(--spacing-05)]"
+          className="soft-card relative overflow-hidden rounded-[var(--radius-panel)] border border-line/80 p-[var(--spacing-05)]"
         >
-          <div
-            aria-hidden="true"
-            className="diner-glow pointer-events-none absolute inset-0 opacity-75"
-          />
+          {/* 배경 일러스트 + 가독성 그라데이션 스크림 */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <Image
+              src="/images/home-hero-bg.jpg"
+              alt=""
+              fill
+              priority
+              sizes="(max-width: 480px) 100vw, 448px"
+              className="scale-[1.02] object-cover object-[center_42%]"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(16,18,22,0.88) 0%, rgba(16,18,22,0.72) 46%, rgba(16,18,22,0.48) 76%, rgba(16,18,22,0.78) 100%)',
+              }}
+            />
+          </div>
+
           <div className="relative flex flex-col gap-[var(--spacing-05)]">
-            {/* 텍스트 블록 (모바일 스택: 텍스트 위 → 제품 미디어 아래) */}
+            {/* 텍스트 블록 (다크 스크림 위 고대비 텍스트 — 다크/라이트 테마 공통 가독성 확보) */}
             <div className="flex flex-col gap-[var(--spacing-04)]">
-              <p className="flex items-center gap-[var(--spacing-02)] font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
-                <span aria-hidden="true" className="amber-dot inline-block h-2 w-2 shrink-0 rounded-full bg-brand" />
+              <p className="flex items-center gap-[var(--spacing-02)] font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#f2b84b]">
+                <span aria-hidden="true" className="amber-dot inline-block h-2 w-2 shrink-0 rounded-full bg-[#f2b84b]" />
                 <span className="truncate">지인 기반 맛집 지도 · GO2AGAIN</span>
               </p>
 
@@ -171,11 +187,11 @@ export function WelcomeScreen({
                   <div className="space-y-[var(--spacing-02)]">
                     <h1
                       id="home-hero-heading"
-                      className="break-keep text-[1.875rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ink"
+                      className="break-keep text-[1.875rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-[#f7f4ee] drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)]"
                     >
                       {trimmedName ? (
                         <>
-                          <span className="text-brand">{trimmedName}</span>님의
+                          <span className="text-[#f2b84b]">{trimmedName}</span>님의
                           <span className="block">진짜 맛집 지도</span>
                         </>
                       ) : (
@@ -185,20 +201,20 @@ export function WelcomeScreen({
                         </>
                       )}
                     </h1>
-                    <p className="break-keep text-[13.5px] font-medium leading-[1.55] text-ink-muted">
+                    <p className="break-keep text-[13.5px] font-medium leading-[1.55] text-[#e5e0d6]">
                       다녀온 곳을 MY에 정리하고, 맞팔 친구와 한줄 메모·공유 범위를 자유롭게 나눠 보세요.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-[var(--spacing-03)] pt-[var(--spacing-01)]">
                     <Link
                       href="/home"
-                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand px-[var(--spacing-05)] text-sm font-bold leading-none text-brand-ink shadow-sm transition hover:bg-brand-strong active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand px-[var(--spacing-05)] text-sm font-bold leading-none text-brand-ink shadow-md transition hover:bg-brand-strong active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       MY 맛집 보기
                     </Link>
                     <Link
                       href="/pick"
-                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-line bg-transparent px-[var(--spacing-05)] text-sm font-bold leading-none text-ink transition hover:border-brand/60 hover:text-brand active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-white/40 bg-black/25 px-[var(--spacing-05)] text-sm font-bold leading-none text-[#f7f4ee] backdrop-blur-sm transition hover:border-[#f2b84b] hover:bg-black/40 hover:text-[#f2b84b] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       공개 맛집 골라보기
                     </Link>
@@ -209,27 +225,27 @@ export function WelcomeScreen({
                   <div className="space-y-[var(--spacing-02)]">
                     <h1
                       id="home-hero-heading"
-                      className="break-keep text-[1.875rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ink"
+                      className="break-keep text-[1.875rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-[#f7f4ee] drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)]"
                     >
                       <span className="block">내 맛집이 친구와 만나</span>
                       <span className="block">
-                        <em className="font-serif italic text-brand">진짜 추천</em>이 되는 곳.
+                        <em className="font-serif italic text-[#f2b84b]">진짜 추천</em>이 되는 곳.
                       </span>
                     </h1>
-                    <p className="break-keep text-[13.5px] font-medium leading-[1.55] text-ink-muted">
+                    <p className="break-keep text-[13.5px] font-medium leading-[1.55] text-[#e5e0d6]">
                       광고 없는 내 맛집을 MY에 모으고, 장소별 공유 범위와 한줄 메모를 친구와 함께 나눠요.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-[var(--spacing-03)] pt-[var(--spacing-01)]">
                     <Link
                       href={href}
-                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand px-[var(--spacing-05)] text-sm font-bold leading-none text-brand-ink shadow-sm transition hover:bg-brand-strong active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand px-[var(--spacing-05)] text-sm font-bold leading-none text-brand-ink shadow-md transition hover:bg-brand-strong active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       {ctaLabel}
                     </Link>
                     <a
                       href="#guide"
-                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-line bg-transparent px-[var(--spacing-05)] text-sm font-bold leading-none text-ink transition hover:border-brand/60 hover:text-brand active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-white/40 bg-black/25 px-[var(--spacing-05)] text-sm font-bold leading-none text-[#f7f4ee] backdrop-blur-sm transition hover:border-[#f2b84b] hover:bg-black/40 hover:text-[#f2b84b] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       어떻게 쓰나요?
                     </a>
@@ -238,7 +254,7 @@ export function WelcomeScreen({
               )}
             </div>
 
-            {/* 제품 미리보기 미디어 (모바일 하단 스택 · 다크/라이트 테마 자동 대응) */}
+            {/* 제품 미리보기 미디어 (반투명 글래스 카드 — 배경 일러스트가 은은하게 비침) */}
             {(() => {
               const sample = overview?.recentMyPlaces[0] ?? null;
               const previewName = sample ? shortPlaceTitle(sample.name) : '본가동해막국수';
@@ -270,7 +286,7 @@ export function WelcomeScreen({
               return (
                 <figure
                   aria-label="고고맛집 앱 화면 미리보기"
-                  className="relative overflow-hidden rounded-[var(--radius-control)] border border-line/80 bg-canvas/85 p-[var(--spacing-04)] shadow-inner"
+                  className="relative overflow-hidden rounded-[var(--radius-control)] border border-white/15 bg-canvas/75 p-[var(--spacing-04)] shadow-lg backdrop-blur-md"
                 >
                   <figcaption className="sr-only">
                     MY 맛집 카드와 친구들의 한줄 메모, 외부 지도 앱 연동 화면 미리보기
