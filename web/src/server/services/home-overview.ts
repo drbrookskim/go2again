@@ -49,12 +49,12 @@ function toArea(raw: string): Area {
 }
 
 export async function getHomeOverview(userId: string, db = prisma): Promise<HomeOverviewData> {
-  const [me, myVisits, mySaves, myVisStats, friendships] = await Promise.all([
+  const [me, myVisits, mySaves, myStats, friendships] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, image: true, visibility: true } }),
     db.visit.findMany({
       where: { userId, status: { not: 'held' } },
       orderBy: { occurredAt: 'desc' },
-      take: 12,
+      take: 24,
       select: {
         placeId: true,
         occurredAt: true,
@@ -65,7 +65,7 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
     db.save.findMany({
       where: { userId, removedAt: null },
       orderBy: { savedAt: 'desc' },
-      take: 8,
+      take: 12,
       select: {
         placeId: true,
         savedAt: true,
@@ -73,8 +73,8 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
       },
     }),
     db.placeStat.findMany({
-      where: { userId, visibility: { not: null } },
-      select: { placeId: true, visibility: true },
+      where: { userId },
+      select: { placeId: true, visibility: true, visitCount: true },
     }),
     db.friendship.findMany({
       where: { OR: [{ userLowId: userId }, { userHighId: userId }] },
@@ -84,17 +84,22 @@ export async function getHomeOverview(userId: string, db = prisma): Promise<Home
 
   const accountVis: Visibility = isOneOf(VISIBILITY, me?.visibility) ? me.visibility : 'friends';
   const visByPlace = new Map<string, Visibility>();
-  for (const s of myVisStats) {
+  const actualVisitedPlaceIds = new Set<string>();
+  for (const s of myStats) {
     if (isOneOf(VISIBILITY, s.visibility)) visByPlace.set(s.placeId, s.visibility);
+    if (s.visitCount > 0) actualVisitedPlaceIds.add(s.placeId);
   }
+  const savedPlaceIds = new Set(mySaves.map((s) => s.placeId));
 
-  // 최근 MY 맛집 최대 4곳 (방문 + MY 저장 합산, 최신 활동순, 장소 중복 제거)
+  // 최근 MY 맛집 최대 4곳 (MY 등록됨 = 활성 Save 또는 실제방문 visitCount > 0, 최신 활동순, 장소 중복 제거)
   type Candidate = HomeMyPlacePreview & { at: number; myMemoAt: number };
   const myMap = new Map<string, Candidate>();
   const myName = me?.name ?? '나';
   const myImage = me?.image ?? null;
 
   for (const v of myVisits) {
+    // 다녀왔어요(unverified)만 남긴 방문예정 장소는 MY 수동 등록 전까지 제외
+    if (!savedPlaceIds.has(v.placeId) && !actualVisitedPlaceIds.has(v.placeId)) continue;
     const prev = myMap.get(v.placeId);
     const at = v.occurredAt.getTime();
     const memo = v.memo?.trim() || null;

@@ -245,13 +245,21 @@ export function ExternalMapButtons({ placeId, place }: { placeId: string; place:
         })}
       </div>
       {preferred ? (
-        <p className="text-xs leading-[1.45] text-ink-muted">
-          자주 사용하는 지도 앱({EXTERNAL_MAP_LABELS[preferred]})만 활성화돼 있어요 ·{' '}
+        <p className="text-xs font-medium leading-[1.5] text-ink-muted">
+          자주 사용하는 지도 앱(<strong className="font-bold text-ink">{EXTERNAL_MAP_LABELS[preferred]}</strong>)만 활성화돼 있어요. 다른 지도 앱을 쓰려면{' '}
           <Link href="/me" className="whitespace-nowrap font-semibold text-brand underline underline-offset-2">
             설정에서 변경
           </Link>
+          해 주세요.
         </p>
-      ) : null}
+      ) : (
+        <p className="text-xs font-medium leading-[1.5] text-ink-muted">
+          네이버·카카오·구글 지도를 모두 연결해 길찾기할 수 있어요. 원하는 지도를 누르면 바로 연결돼요 ·{' '}
+          <Link href="/me" className="whitespace-nowrap font-semibold text-brand underline underline-offset-2">
+            기본 지도 설정
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

@@ -317,7 +317,7 @@ export type PlaceVisibilityResult = {
   visibility: Visibility;
 };
 
-export type SaveRequest = { placeId: string; source: SaveSource };
+export type SaveRequest = { placeId: string; source: SaveSource; visited?: boolean };
 export type SaveResult = { placeId: string; saved: boolean };
 
 export type ReportResult = { received: true };

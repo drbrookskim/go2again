@@ -78,8 +78,7 @@ export async function getPlaceDetail(userId: string, placeId: string, db = prism
     myVisibility,
     saved:
       Boolean(save && save.removedAt === null) ||
-      Boolean(latestVisit) ||
-      Boolean(mine && mine.visitCount > 0),
+      (Boolean(mine && mine.visitCount > 0) && !save),
     needsCheck: needsCheck(reporters), // Report는 (userId, placeId) 유니크라 행 수 = 서로 다른 신고자 수
     externalRating,
   };

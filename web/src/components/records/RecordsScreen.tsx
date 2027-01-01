@@ -64,15 +64,22 @@ function actualRowFromZero(r: ZeroPlaceItem, onDelete: () => void): BookmarkList
 }
 
 function plannedRowFromZero(r: ZeroPlaceItem, onDelete: () => void): BookmarkListRow {
-  const fallbackText = r.origin === 'picked' ? '공개 맛집에서 담아 둔 곳' : 'MY에 저장한 곳';
+  const fallbackText =
+    r.origin === 'unverified'
+      ? '다녀왔어요에서 추가한 곳 · MY에서 실제방문 등록'
+      : r.origin === 'picked'
+        ? '공개 맛집에서 담아 둔 곳'
+        : 'MY에 저장한 곳';
   const secondaryText = r.memo?.trim() ? r.memo.trim() : fallbackText;
+  const endBadge =
+    r.origin === 'unverified' ? '방문예정' : r.origin === 'picked' ? '담음' : 'MY';
   return {
     placeId: r.place.placeId,
     title: r.place.name,
     secondaryText,
     category: r.place.category,
     highlighted: false,
-    endBadge: r.origin === 'picked' ? '담음' : 'MY',
+    endBadge,
     onDelete,
   };
 }
@@ -126,8 +133,10 @@ function AllTab() {
     const actualCnt =
       myPlaces.length +
       oncePlaces.length +
-      zeroPlaces.filter((r) => r.origin === 'unverified' || r.origin === 'held').length;
-    const plannedCnt = zeroPlaces.filter((r) => r.origin === 'picked' || r.origin === 'saved').length;
+      zeroPlaces.filter((r) => r.origin === 'held').length;
+    const plannedCnt = zeroPlaces.filter(
+      (r) => r.origin === 'unverified' || r.origin === 'picked' || r.origin === 'saved',
+    ).length;
     if (actualCnt === 0 && plannedCnt > 0) {
       setSubTab('planned');
     }
@@ -143,9 +152,10 @@ function AllTab() {
   if (q.status === 'error') return <div className="p-[var(--spacing-05)]"><ErrorState kind={q.kind} onRetry={q.retry} /></div>;
 
   const { myPlaces, oncePlaces, zeroPlaces } = q.data;
-  const personalUnverified = zeroPlaces.filter((r) => r.origin === 'unverified');
   const heldPlaces = zeroPlaces.filter((r) => r.origin === 'held');
-  const plannedPlaces = zeroPlaces.filter((r) => r.origin === 'picked' || r.origin === 'saved');
+  const plannedPlaces = zeroPlaces.filter(
+    (r) => r.origin === 'unverified' || r.origin === 'picked' || r.origin === 'saved',
+  );
 
   const actualRows: BookmarkListRow[] = [
     ...myPlaces.map((r) =>
@@ -153,9 +163,6 @@ function AllTab() {
     ),
     ...oncePlaces.map((r) =>
       actualRowFromRecord(r, false, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
-    ),
-    ...personalUnverified.map((r) =>
-      actualRowFromZero(r, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
     ),
     ...heldPlaces.map((r) =>
       actualRowFromZero(r, () => setDeleteTarget({ placeId: r.place.placeId, name: r.place.name })),
