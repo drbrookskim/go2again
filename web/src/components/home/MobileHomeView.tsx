@@ -332,101 +332,119 @@ function PlaceBubbleGrid({
         const branch = branchMatch ? branchMatch[1] : null;
         const categoryText =
           place.category.trim() && place.category.trim() !== '기타' ? place.category.trim() : null;
-        const subMeta = [place.areaLabel, branch].filter(Boolean).join(' · ');
-
+        const subMeta = [place.areaLabel, categoryText, branch].filter(Boolean).join(' · ');
         const latestMemo = place.memos[0] ?? null;
+        const badgeText = place.visibility
+          ? VISIBILITY_LABELS[place.visibility]
+          : place.tierLabel ?? categoryText;
+        const badgeHighlighted = place.visibility
+          ? place.visibility !== 'private'
+          : Boolean(place.tierLabel);
 
         return (
           <li key={place.placeId} className="flex min-w-0">
-            <div
+            <article
               data-testid={`mobile-place-bubble-${place.placeId}`}
-              className={`group flex min-h-[124px] w-full min-w-0 flex-col justify-between overflow-visible rounded-[var(--radius-control)] border text-left transition duration-200 hover:-translate-y-0.5 ${
+              className={`group/card relative flex min-h-[156px] w-full min-w-0 flex-col justify-between overflow-visible rounded-[var(--radius-control)] border text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_rgba(0,0,0,0.45)] focus-within:ring-2 focus-within:ring-brand/50 ${
                 place.highlighted
                   ? 'border-brand/55 bg-brand-soft/45 shadow-sm hover:border-brand'
-                  : 'border-line bg-surface shadow-[0_6px_16px_-12px_rgba(23,22,20,0.18)] hover:border-brand/45 hover:bg-surface-2/35'
+                  : 'border-line bg-surface shadow-[0_6px_16px_-12px_rgba(23,22,20,0.18)] hover:border-brand/50'
               }`}
             >
-              <Link
-                href={`/places/${encodeURIComponent(place.placeId)}`}
-                aria-label={place.name}
-                title={place.name}
-                className="flex flex-1 cursor-pointer flex-col justify-between gap-[var(--spacing-04)] p-[var(--spacing-04)] active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+              {/* Card Media: 상단 비주얼 스트립 + 카테고리 메달리온 + 공유 상태 배지 */}
+              <div
+                aria-hidden="true"
+                className={`relative flex h-[54px] w-full items-center justify-between gap-[var(--spacing-02)] overflow-hidden rounded-t-[calc(var(--radius-control)-1px)] border-b border-line/50 px-[var(--spacing-04)] ${
+                  place.highlighted
+                    ? 'bg-gradient-to-br from-brand/20 via-brand-soft/60 to-surface-2/40'
+                    : 'bg-gradient-to-br from-surface-2/90 via-surface-2/55 to-surface/60'
+                }`}
               >
-                {/* 상단: 소형 각인 코인 배지 + 카테고리/티어 태그 */}
-                <span aria-hidden="true" className="flex w-full min-w-0 items-center justify-between gap-[var(--spacing-02)]">
+                <span className="pointer-events-none absolute -bottom-2 -right-2 text-brand opacity-[0.08] transition-transform duration-300 group-hover/card:scale-110">
+                  <SketchCategoryIcon category={place.category} size={52} strokeWidth={1.2} />
+                </span>
+                <span
+                  className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-200 group-hover/card:scale-105 ${
+                    place.highlighted ? 'place-medallion-featured' : 'place-medallion'
+                  }`}
+                >
+                  <span className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
+                  <SketchCategoryIcon
+                    category={place.category}
+                    size={17}
+                    strokeWidth={1.55}
+                    className="place-medallion-icon relative transition-colors duration-200"
+                  />
+                </span>
+                {badgeText ? (
                   <span
-                    className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition duration-200 ${
-                      place.highlighted ? 'place-medallion-featured' : 'place-medallion'
+                    className={`relative shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      badgeHighlighted
+                        ? 'border-brand/35 bg-brand-soft text-brand'
+                        : 'border-line bg-surface/85 text-ink-muted'
                     }`}
                   >
-                    <span className="place-medallion-ring pointer-events-none absolute inset-[3px] rounded-full" />
-                    <SketchCategoryIcon
-                      category={place.category}
-                      size={17}
-                      strokeWidth={1.55}
-                      className="place-medallion-icon relative transition-colors duration-200"
-                    />
+                    {badgeText}
                   </span>
-                  {place.visibility ? (
-                    <span
-                      className={`shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                        place.visibility === 'private'
-                          ? 'border-line bg-surface-2/80 text-ink-muted'
-                          : 'border-brand/35 bg-brand-soft text-brand'
-                      }`}
-                    >
-                      {VISIBILITY_LABELS[place.visibility]}
-                    </span>
-                  ) : place.tierLabel ? (
-                    <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-nested)] border border-brand/35 bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand">
-                      {place.tierLabel}
-                    </span>
-                  ) : categoryText ? (
-                    <span className="min-w-0 truncate rounded-[var(--radius-nested)] border border-line/80 bg-surface-2/75 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ink-muted">
-                      {categoryText}
-                    </span>
-                  ) : null}
-                </span>
+                ) : null}
+              </div>
 
-                {/* 중간: 상호명(어절 단위 최대 2줄) + 동네·지점 */}
-                <span aria-hidden="true" className="flex min-w-0 flex-col gap-[var(--spacing-01)]">
-                  <span className="line-clamp-2 break-keep text-[14px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
+              {/* Card Header & Content: 제목(전체 카드 클릭 스트레치 링크) + 상세 설명 */}
+              <div className="flex flex-1 flex-col justify-center gap-[var(--spacing-01)] px-[var(--spacing-04)] py-[var(--spacing-03)]">
+                <h3 className="line-clamp-2 break-keep text-[14px] font-bold leading-[1.3] tracking-[-0.015em] text-ink">
+                  <Link
+                    href={`/places/${encodeURIComponent(place.placeId)}`}
+                    aria-label={`${place.name} 상세 보기`}
+                    title={place.name}
+                    className="cursor-pointer transition-colors group-hover/card:text-brand after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                  >
                     {displayName}
-                  </span>
-                  {subMeta ? (
-                    <span className="truncate text-[11px] font-medium leading-[1.35] text-ink-muted">
-                      {subMeta}
-                    </span>
-                  ) : null}
-                </span>
-              </Link>
+                  </Link>
+                </h3>
+                {subMeta ? (
+                  <p className="truncate text-[11px] font-medium leading-[1.35] text-ink-muted">
+                    {subMeta}
+                  </p>
+                ) : null}
+              </div>
 
-              {/* 하단: 가장 최근 남긴 사용자의 한줄 메모(좌측 아바타 그룹) — 탭하면 전체 한줄 메모 목록 */}
-              {latestMemo ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenMemos(place)}
-                  aria-label={`${place.name} 한줄 메모 모두 보기 (${place.memos.map((m) => m.userName).slice(0, 3).join(', ')}${place.memos.length > 3 ? ` 외 ${place.memos.length - 3}명` : ''})`}
-                  className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] border-t border-line/60 bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/75 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
-                >
-                  <AvatarGroup
-                    items={place.memos.map((entry) => ({
-                      id: entry.userId,
-                      name: entry.userName,
-                      image: entry.userImage ?? (entry.isMe ? userImage : null),
-                      highlight: entry.isMe,
-                    }))}
-                    max={3}
-                    size="sm"
-                    reverseOrder
-                    label="메모 작성자"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
-                    {latestMemo.memo}
-                  </span>
-                </button>
-              ) : null}
-            </div>
+              {/* Card Footer: 아바타 그룹 + 한줄 메모 액션(스트레치 링크 위 z-10 배치) */}
+              <footer className="relative z-10 border-t border-line/60">
+                {latestMemo ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenMemos(place)}
+                    aria-label={`${place.name} 한줄 메모 모두 보기 (${place.memos.map((m) => m.userName).slice(0, 3).join(', ')}${place.memos.length > 3 ? ` 외 ${place.memos.length - 3}명` : ''})`}
+                    className="flex w-full cursor-pointer items-center gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] bg-surface-2/35 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left transition hover:bg-surface-2/80 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                  >
+                    <AvatarGroup
+                      items={place.memos.map((entry) => ({
+                        id: entry.userId,
+                        name: entry.userName,
+                        image: entry.userImage ?? (entry.isMe ? userImage : null),
+                        highlight: entry.isMe,
+                      }))}
+                      max={3}
+                      size="sm"
+                      reverseOrder
+                      label="메모 작성자"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-[1.35] text-ink/90">
+                      {latestMemo.memo}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenMemos(place)}
+                    aria-label={`${place.name} 한줄 메모 남기기`}
+                    className="flex w-full cursor-pointer items-center justify-between gap-[var(--spacing-02)] rounded-b-[calc(var(--radius-control)-1px)] bg-surface-2/25 px-[var(--spacing-04)] py-[var(--spacing-03)] text-left text-[11px] font-medium leading-[1.35] text-ink-muted transition hover:bg-surface-2/70 hover:text-brand active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                  >
+                    <span className="truncate">+ 한줄 메모 남기기</span>
+                  </button>
+                )}
+              </footer>
+            </article>
           </li>
         );
       })}
