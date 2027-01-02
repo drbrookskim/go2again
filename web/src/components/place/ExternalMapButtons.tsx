@@ -1,7 +1,8 @@
 'use client';
 // WF 0-3 외부 지도 바로가기(S-04에서만) — REQ-07 AC-3·AC-4, D-08. 3개 같은 크기.
-// - 자주 사용하는 지도 앱(preferred)이 설정된 경우: 선택된 앱은 '연결됨'(플러그 결합 + 그린 LED), 나머지는 '미연결'(분리된 플러그, disabled).
-// - 전체 사용(preferred === null)인 경우: 미연결 상태로 표시되며, 탭 시 플러그가 결합되는 모션(첨부2→첨부3) 후 지도 페이지로 연결한다.
+// - 자주 사용하는 지도 앱(preferred)이 설정된 경우: 선택된 앱만 활성화(미연결 상태), 나머지는 비활성(disabled).
+// - 전체 사용(preferred === null)인 경우: 3개 지도 모두 활성화(미연결 상태).
+// - 활성화된 지도를 사용자가 클릭하면 플러그 결합 모션(미연결→연결됨) 후 지도 페이지로 연결한다.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { buildExternalMapUrl, EXTERNAL_MAP_LABELS, EXTERNAL_MAP_TARGETS, type DeeplinkPlace } from '@/lib/deeplink';
@@ -153,18 +154,8 @@ export function ExternalMapButtons({ placeId, place }: { placeId: string; place:
     }
   }
 
-  function handleAllModeClick(e: React.MouseEvent<HTMLAnchorElement>, target: ExternalMapTarget, url: string) {
-    // 이미 연결된 기본 지도 앱(preferred === target)이면 즉시 연결
-    if (preferred === target) {
-      trackClient(
-        'external_map_opened',
-        { place_id: placeId, target_app: target, source: 'place_detail', session_id: activeSessionId() },
-        { beacon: true },
-      );
-      return;
-    }
-
-    // 전체 사용 모드(preferred === null): 미연결 → 연결 모션(460ms) 후 지도 페이지 이동
+  function handleMapClick(e: React.MouseEvent<HTMLAnchorElement>, target: ExternalMapTarget, url: string) {
+    // 활성화된 지도(지정 앱 또는 전체 사용 모드) 클릭 시 미연결 → 연결 모션(460ms) 후 지도 페이지로 이동
     e.preventDefault();
     if (connectingTarget) return;
 
@@ -192,7 +183,8 @@ export function ExternalMapButtons({ placeId, place }: { placeId: string; place:
       <div className="grid grid-cols-3 gap-[var(--spacing-02)]">
         {EXTERNAL_MAP_TARGETS.map((target) => {
           const disabled = preferred !== null && preferred !== target;
-          const isConnected = preferred === target || connectingTarget === target;
+          const isPreferredActive = preferred === target;
+          const isConnecting = connectingTarget === target;
           const MapIcon = MAP_SKETCH_ICONS[target];
           const url = buildExternalMapUrl(target, place);
 
@@ -203,13 +195,13 @@ export function ExternalMapButtons({ placeId, place }: { placeId: string; place:
                 type="button"
                 disabled
                 aria-disabled="true"
-                className={`${CARD_BASE} cursor-not-allowed border-line/70 bg-surface-2/35 text-ink-muted opacity-50`}
+                className={`${CARD_BASE} cursor-not-allowed border-line/70 bg-surface-2/35 text-ink-muted opacity-45`}
               >
                 <span className="flex items-center justify-center gap-1 text-[11px] font-bold leading-none">
                   <MapIcon size={12} className="shrink-0" />
                   <span className="truncate">{EXTERNAL_MAP_LABELS[target]}</span>
                 </span>
-                <span className="text-[10px] font-medium leading-none text-ink-muted">미연결</span>
+                <span className="text-[10px] font-medium leading-none text-ink-muted">비활성</span>
                 <PlugConnectGraphic connected={false} />
               </button>
             );
@@ -221,25 +213,31 @@ export function ExternalMapButtons({ placeId, place }: { placeId: string; place:
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(e) => handleAllModeClick(e, target, url)}
+              onClick={(e) => handleMapClick(e, target, url)}
               className={`${CARD_BASE} cursor-pointer active:scale-[0.98] ${
-                isConnected
-                  ? 'border-[#34d17a]/55 bg-[#34d17a]/10 text-ink shadow-sm hover:border-[#34d17a]'
-                  : 'border-line bg-surface-2/65 text-ink hover:border-brand/55 hover:bg-surface-2'
+                isConnecting
+                  ? 'border-[#34d17a]/55 bg-[#34d17a]/10 text-ink shadow-sm'
+                  : isPreferredActive
+                    ? 'border-brand/60 bg-brand/10 text-ink shadow-sm hover:border-brand hover:bg-brand/15'
+                    : 'border-line bg-surface-2/65 text-ink hover:border-brand/55 hover:bg-surface-2'
               }`}
             >
               <span className="flex items-center justify-center gap-1 text-[11px] font-bold leading-none text-ink">
-                <MapIcon size={12} className={`shrink-0 ${isConnected ? 'text-[#34d17a]' : 'text-brand'}`} />
+                <MapIcon size={12} className={`shrink-0 ${isConnecting ? 'text-[#34d17a]' : 'text-brand'}`} />
                 <span className="truncate">{EXTERNAL_MAP_LABELS[target]}</span>
               </span>
               <span
                 className={`text-[10px] font-bold leading-none transition-colors duration-200 ${
-                  isConnected ? 'text-[#34d17a]' : 'text-ink-muted'
+                  isConnecting
+                    ? 'text-[#34d17a]'
+                    : isPreferredActive
+                      ? 'text-brand'
+                      : 'text-ink-muted'
                 }`}
               >
-                {isConnected ? '연결됨' : '연결하기'}
+                {isConnecting ? '연결됨' : '연결하기'}
               </span>
-              <PlugConnectGraphic connected={isConnected} />
+              <PlugConnectGraphic connected={isConnecting} />
             </a>
           );
         })}
