@@ -17,8 +17,10 @@ import { hashPhones, isContactPickerSupported, pickContactPhones } from '@/lib/c
 import {
   buildSocialShareUrl,
   DEFAULT_INVITE_MESSAGE,
+  KAKAO_COPIED_TOAST,
   LINK_COPIED_TOAST,
   shareOrCopy,
+  shareToKakao,
 } from '@/lib/share';
 import { useApiQuery } from '@/lib/use-api-query';
 import type {
@@ -67,13 +69,14 @@ type ContactsState =
 const SECTION_TITLE = 'pb-[var(--spacing-04)] text-base font-bold leading-[1.25] text-ink';
 const ROW = 'flex min-h-[var(--spacing-09)] items-center gap-[var(--spacing-04)] rounded-[var(--radius-nested)] border border-line bg-surface-2/50 px-[var(--spacing-04)] py-[var(--spacing-03)]';
 
-type InviteChannel = 'instagram' | 'x' | 'facebook' | 'linkedin';
+type InviteChannel = 'instagram' | 'x' | 'kakao' | 'threads';
 
 type InviteChannelOption = {
   id: InviteChannel;
   label: string;
   description: string;
   tag: string;
+  ctaLabel: string;
 };
 
 const INVITE_CHANNEL_OPTIONS: ReadonlyArray<InviteChannelOption> = [
@@ -82,24 +85,28 @@ const INVITE_CHANNEL_OPTIONS: ReadonlyArray<InviteChannelOption> = [
     label: 'Instagram',
     description: 'DM·스토리에 바로 붙여넣기',
     tag: '링크 복사',
+    ctaLabel: 'Instagram으로 공유하기',
   },
   {
     id: 'x',
     label: 'X',
     description: '포스트 작성 창 바로 열기',
     tag: '바로 게시',
+    ctaLabel: 'X로 공유하기',
   },
   {
-    id: 'facebook',
-    label: 'Facebook',
-    description: '피드·메신저로 바로 공유',
-    tag: '피드 공유',
+    id: 'kakao',
+    label: '카카오톡',
+    description: '채팅방에 바로 공유하기',
+    tag: '메신저 공유',
+    ctaLabel: '카카오톡으로 공유하기',
   },
   {
-    id: 'linkedin',
-    label: 'LinkedIn',
-    description: '네트워크 피드에 공유하기',
-    tag: '프로필 공유',
+    id: 'threads',
+    label: '스레드',
+    description: '스레드 포스트로 바로 공유',
+    tag: '바로 게시',
+    ctaLabel: '스레드로 공유하기',
   },
 ];
 
@@ -134,22 +141,18 @@ function InviteSocialIcon({ channel }: { channel: InviteChannel }) {
       </svg>
     );
   }
-  if (channel === 'facebook') {
+  if (channel === 'kakao') {
     return (
       <svg {...common}>
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <path d="M14.8 8.2h-1.4c-1.1 0-1.9.8-1.9 1.9V21" />
-        <path d="M9.6 13.2h4.8" />
+        <path d="M12 4.2c-4.7 0-8.5 3-8.5 6.7 0 2.3 1.5 4.4 3.8 5.6l-.8 3.3 3.4-2.2c.7.1 1.4.2 2.1.2 4.7 0 8.5-3 8.5-6.9S16.7 4.2 12 4.2Z" />
       </svg>
     );
   }
   return (
     <svg {...common}>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <path d="M8.2 10.6v5.6" />
-      <circle cx="8.2" cy="7.9" r="0.8" fill="currentColor" stroke="none" />
-      <path d="M12 16.2v-5.6" />
-      <path d="M12 12.6c0-1.2.9-2.1 2.1-2.1s2.1.9 2.1 2.1v3.6" />
+      <path d="M16.2 11.7c-.2-3-2-4.6-4.7-4.6-2.4 0-4.2 1.5-4.5 3.6" />
+      <path d="M16.2 11.7c.1 2.7-1.5 4.5-4.1 4.5-1.7 0-3-.9-3-2.3 0-1.5 1.3-2.5 3.3-2.5 1.5 0 2.8.3 3.8.8" />
+      <path d="M19.3 15.6A8.5 8.5 0 1 1 20.5 12c0 2.7-1.2 4.6-2.8 4.6-1 0-1.6-.7-1.5-2" />
     </svg>
   );
 }
@@ -298,15 +301,15 @@ export function FriendsScreen() {
       showToast('X 공유 창을 열었어요');
       return;
     }
-    if (selectedInviteChannel === 'facebook') {
-      const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(inviteSheetUrl)}`;
-      window.open(shareUrl, '_blank', 'noopener,noreferrer');
-      showToast('Facebook 공유 창을 열었어요');
+    if (selectedInviteChannel === 'kakao') {
+      const outcome = await shareToKakao(inviteSheetUrl, DEFAULT_INVITE_MESSAGE);
+      if (outcome === 'copied') showToast(KAKAO_COPIED_TOAST);
+      if (outcome === 'manual') setManualLink(inviteSheetUrl);
       return;
     }
-    const shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(inviteSheetUrl)}`;
+    const shareUrl = buildSocialShareUrl('threads', inviteSheetUrl, DEFAULT_INVITE_MESSAGE);
     window.open(shareUrl, '_blank', 'noopener,noreferrer');
-    showToast('LinkedIn 공유 창을 열었어요');
+    showToast('스레드 공유 창을 열었어요');
   }
 
   function handleInviteChannelKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, idx: number) {
@@ -795,7 +798,7 @@ export function FriendsScreen() {
             className="w-full"
             onClick={() => void shareSelectedInviteChannel()}
           >
-            {INVITE_CHANNEL_OPTIONS.find((o) => o.id === selectedInviteChannel)?.label}로 공유하기
+            {INVITE_CHANNEL_OPTIONS.find((o) => o.id === selectedInviteChannel)?.ctaLabel}
           </Button>
 
           <div className="flex items-center gap-[var(--spacing-02)] rounded-[var(--radius-control)] border border-line bg-surface-2/60 p-1.5 pl-3">
