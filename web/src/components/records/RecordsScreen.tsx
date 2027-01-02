@@ -85,16 +85,31 @@ function plannedRowFromZero(r: ZeroPlaceItem, onDelete: () => void): BookmarkLis
 }
 
 function AllTab() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const { recordedVersion } = useCheckin();
   const { showToast } = useToast();
   const q = useApiQuery<MyRecordsResult>('/api/me/records');
   const pending = useOfflinePending();
   const viewed = useRef(false);
   const autoSwitched = useRef(false);
-  const [subTab, setSubTab] = useState<SubTab>('actual');
+  const urlSub: SubTab = params.get('sub') === 'planned' ? 'planned' : 'actual';
+  const [subTab, setSubTab] = useState<SubTab>(urlSub);
   const [deleteTarget, setDeleteTarget] = useState<{ placeId: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const { retry } = q;
+
+  // 뒤로가기/앞으로가기 등으로 URL 쿼리(?sub=planned)가 바뀌면 탭 상태를 동기화한다
+  useEffect(() => {
+    setSubTab(urlSub);
+  }, [urlSub]);
+
+  function selectSubTab(next: SubTab) {
+    setSubTab(next);
+    const nextUrl = next === 'planned' ? `${pathname}?sub=planned` : pathname;
+    router.replace(nextUrl, { scroll: false });
+  }
 
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
@@ -126,9 +141,13 @@ function AllTab() {
     }
   }, [q.status]);
 
-  // 실제방문이 비어 있고 방문예정만 있으면 처음 진입 시 방문예정 탭을 바로 보여준다
+  // 실제방문이 비어 있고 방문예정만 있으면 처음 진입 시(명시적 sub 쿼리가 없을 때) 방문예정 탭을 바로 보여준다
   useEffect(() => {
     if (q.status !== 'success' || autoSwitched.current) return;
+    if (params.get('sub')) {
+      autoSwitched.current = true;
+      return;
+    }
     const { myPlaces, oncePlaces, zeroPlaces } = q.data;
     const actualCnt =
       myPlaces.length +
@@ -139,9 +158,10 @@ function AllTab() {
     ).length;
     if (actualCnt === 0 && plannedCnt > 0) {
       setSubTab('planned');
+      router.replace(`${pathname}?sub=planned`, { scroll: false });
     }
     autoSwitched.current = true;
-  }, [q]);
+  }, [q, params, pathname, router]);
 
   const pendingLine =
     pending > 0 ? (
@@ -200,7 +220,7 @@ function AllTab() {
         size="md"
         fullWidth
         value={subTab}
-        onChange={(next) => setSubTab(next)}
+        onChange={(next) => selectSubTab(next)}
         options={[
           {
             value: 'actual',
