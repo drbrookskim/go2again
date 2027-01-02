@@ -176,19 +176,77 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
 
   const { place, friendRecords, myRecord, myLatestVisit, myVisibility = 'friends', saved, needsCheck, externalRating } = q.data;
   const hasPlaceInfo = Boolean(place.address || place.phone);
+  const hasActualVisit = Boolean(myRecord && myRecord.visitCount > 0);
   return (
     <section className="px-[var(--spacing-05)] pt-[var(--spacing-04)]">
       <div className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
       {header(
         place.name,
-        <SaveButton
-          placeId={place.placeId}
-          placeName={place.name}
-          saved={saved}
-          source="place_detail"
-          compact
-          onChange={(next) => q.setData((d) => ({ ...d, saved: next }))}
-        />,
+        <div className="flex items-center gap-1.5">
+          <span
+            role="img"
+            aria-label={hasActualVisit ? '실제 방문함' : '방문예정'}
+            title={hasActualVisit ? `실제 방문함 (${myRecord?.visitCount ?? 1}회)` : '방문예정 (미방문)'}
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
+              hasActualVisit
+                ? 'border-[#34d17a]/45 bg-[#34d17a]/15 text-[#34d17a]'
+                : 'border-line bg-surface-2/60 text-ink-muted'
+            }`}
+          >
+            {hasActualVisit ? (
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="m8.5 12.2 2.4 2.4 4.8-5.1" />
+              </svg>
+            ) : (
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7.5v4.8l3 1.8" />
+              </svg>
+            )}
+          </span>
+          <SaveButton
+            placeId={place.placeId}
+            placeName={place.name}
+            saved={saved}
+            source="place_detail"
+            iconOnly
+            onChange={(next, visited) =>
+              q.setData((d) => ({
+                ...d,
+                saved: next,
+                myRecord:
+                  next && visited
+                    ? {
+                        visitCount: Math.max(1, d.myRecord?.visitCount ?? 0),
+                        lastVisitedAt: new Date().toISOString(),
+                        isMyPlace: (d.myRecord?.visitCount ?? 0) >= 2,
+                      }
+                    : d.myRecord,
+              }))
+            }
+          />
+        </div>,
       )}
       <div className="flex items-center gap-[var(--spacing-04)] px-[var(--spacing-05)] pb-[var(--spacing-04)]">
         <span className="place-medallion relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full">

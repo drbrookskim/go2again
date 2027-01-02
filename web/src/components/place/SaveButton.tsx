@@ -18,10 +18,37 @@ type Props = {
   saved: boolean;
   source: SaveSource;
   compact?: boolean;
-  onChange?: (saved: boolean) => void;
+  iconOnly?: boolean;
+  onChange?: (saved: boolean, visited?: boolean) => void;
 };
 
-export function SaveButton({ placeId, placeName, saved, source, compact = false, onChange }: Props) {
+function MyStarIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 2.9 14.9 8.7l6.4.9-4.6 4.5 1.1 6.4L12 17.5 6.2 20.5l1.1-6.4L2.7 9.6l6.4-.9L12 2.9Z" />
+    </svg>
+  );
+}
+
+export function SaveButton({
+  placeId,
+  placeName,
+  saved,
+  source,
+  compact = false,
+  iconOnly = false,
+  onChange,
+}: Props) {
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -37,7 +64,7 @@ export function SaveButton({ placeId, placeName, saved, source, compact = false,
     setBusy(false);
     if (r.ok) {
       setConfirmOpen(false);
-      onChange?.(r.data.saved);
+      onChange?.(r.data.saved, visitedChecked);
       markDataMutated();
       window.dispatchEvent(new CustomEvent('dg:checkin-recorded'));
       showToast(
@@ -83,14 +110,23 @@ export function SaveButton({ placeId, placeName, saved, source, compact = false,
         type="button"
         aria-pressed={saved}
         aria-label={`${placeName} ${saved ? SAVED : SAVE}`}
+        title={saved ? 'MY 등록됨 (탭하여 해제)' : 'MY에 등록하기'}
         onClick={handleClick}
         disabled={busy}
-        className={buttonClass(
-          saved ? 'primary' : 'secondary',
-          compact ? 'min-h-9 shrink-0 whitespace-nowrap px-3.5 text-xs' : 'min-w-20',
-        )}
+        className={
+          iconOnly
+            ? `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 ${
+                saved
+                  ? 'border-brand bg-brand text-brand-ink shadow-sm hover:brightness-95'
+                  : 'border-line bg-surface-2/80 text-ink-muted hover:border-brand/50 hover:bg-brand-soft hover:text-brand'
+              }`
+            : buttonClass(
+                saved ? 'primary' : 'secondary',
+                compact ? 'min-h-9 shrink-0 whitespace-nowrap px-3.5 text-xs' : 'min-w-20',
+              )
+        }
       >
-        {saved ? SAVED : SAVE}
+        {iconOnly ? <MyStarIcon filled={saved} /> : saved ? SAVED : SAVE}
       </button>
 
       {confirmOpen ? (
