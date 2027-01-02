@@ -172,7 +172,7 @@ export function NotificationSettingsCard() {
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className={`shrink-0 text-ink-muted transition-transform duration-200 ${open ? 'rotate-180 text-brand' : ''}`}
+          className={`shrink-0 text-ink-muted transition-transform duration-300 ${open ? 'rotate-180 text-brand' : ''}`}
         >
           <path d="m6 9 6 6 6-6" />
         </svg>

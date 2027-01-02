@@ -25,6 +25,15 @@ export function HomeDemoDisclosure({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [everOpened, setEverOpened] = useState(defaultOpen);
+
+  function toggle() {
+    setOpen((v) => {
+      const next = !v;
+      if (next) setEverOpened(true);
+      return next;
+    });
+  }
 
   return (
     <div id="how" className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
@@ -32,7 +41,7 @@ export function HomeDemoDisclosure({
         type="button"
         aria-expanded={open}
         aria-controls="home-demo-panel"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         className="group flex min-h-[var(--spacing-10)] w-full cursor-pointer items-center justify-between gap-[var(--spacing-04)] px-[var(--spacing-05)] py-[var(--spacing-04)] text-start text-ink transition hover:bg-surface-2/70 active:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
       >
         <span className="min-w-0">
@@ -52,7 +61,7 @@ export function HomeDemoDisclosure({
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
-          className={`shrink-0 text-ink-muted transition-transform duration-200 group-hover:text-brand ${
+          className={`shrink-0 text-ink-muted transition-transform duration-300 group-hover:text-brand ${
             open ? 'rotate-180 text-brand' : ''
           }`}
         >
@@ -66,14 +75,23 @@ export function HomeDemoDisclosure({
         </svg>
       </button>
 
-      {open ? (
-        <div
-          id="home-demo-panel"
-          className="border-t border-line/70 p-[var(--spacing-04)]"
-        >
-          <AppWalkthroughDemo ctaHref={ctaHref} />
+      <div
+        id="home-demo-panel"
+        aria-hidden={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          open ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div
+            className={`border-t border-line/70 p-[var(--spacing-04)] transition-transform duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              open ? 'translate-y-0' : '-translate-y-2'
+            }`}
+          >
+            {everOpened ? <AppWalkthroughDemo ctaHref={ctaHref} /> : null}
+          </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

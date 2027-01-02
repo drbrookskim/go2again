@@ -69,7 +69,7 @@ export function PreferredMapCard() {
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
-          className={`shrink-0 text-ink-muted transition-transform duration-200 group-hover:text-brand ${
+          className={`shrink-0 text-ink-muted transition-transform duration-300 group-hover:text-brand ${
             open ? 'rotate-180 text-brand' : ''
           }`}
         >

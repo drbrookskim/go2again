@@ -7,7 +7,7 @@ import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog';
-import { SketchArrowRight } from '@/components/ui/SketchIcons';
+import { SketchArrowRight, SketchDelete } from '@/components/ui/SketchIcons';
 import { apiFetch } from '@/lib/fetch-api';
 import { trackClient } from '@/lib/track-client';
 import { useApiQuery } from '@/lib/use-api-query';
@@ -82,10 +82,11 @@ export function CollectionsTab() {
               <button
                 type="button"
                 aria-label={`${c.name} 삭제`}
+                title={`${c.name} 삭제`}
                 onClick={() => setDeleteTarget({ collectionId: c.collectionId, name: c.name })}
-                className="inline-flex min-h-[var(--spacing-07)] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-line bg-canvas px-[var(--spacing-04)] text-[12px] font-semibold leading-none text-ink-muted transition hover:border-accent/60 hover:text-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-line bg-canvas text-ink-muted transition hover:border-accent/60 hover:text-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
               >
-                삭제
+                <SketchDelete size={15} />
               </button>
             </li>
           ))}
