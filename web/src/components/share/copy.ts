@@ -1,11 +1,11 @@
 // S-07·S-08·6-b 문구. WF v3 그대로(+ 리더 기본값 3). 미인증·보류 수치와 친구 수는 쓰지 않는다.
 
 // S-07
-export const BRAND = '다시감';
+export const BRAND = 'Go2Again 고고맛집';
 export const ownerTitle = (name: string) => `${name} 님의 공유한 내 맛집`;
 export const LANDING_SUB = '두 번 이상 다시 간 곳이에요';
 export const TAGLINE = '별 다섯 개보다, 친구가 세 번 간 집.';
-export const START_CTA = '다시감 시작하기';
+export const START_CTA = 'Go2Again 고고맛집 시작하기';
 /** EX-10 */
 export const MAP_CLOSED = '지금은 볼 수 없는 지도예요';
 export const MAP_EMPTY = '아직 두 번 이상 다시 간 곳이 없어요';
