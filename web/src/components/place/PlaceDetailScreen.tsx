@@ -10,7 +10,7 @@ import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
-import { SketchArrowLeft, SketchFlag, SketchFriends, SketchLog, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
+import { SketchArrowLeft, SketchFlag, SketchFriends, SketchNavBookmark, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
 import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { formatFriendVisitLine, formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
@@ -244,7 +244,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
                 : 'border-line bg-surface-2/80 text-ink-muted hover:border-[#34d17a]/50 hover:text-[#34d17a]'
             }`}
           >
-            <SketchLog size={18} />
+            <SketchNavBookmark size={18} />
           </button>
           <SaveButton
             placeId={place.placeId}

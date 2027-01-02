@@ -1,14 +1,20 @@
 'use client';
 // WF 0-1 하단 탭: 홈 · MY · 기록 · 친구 · 설정. 탐색·저장 탭은 없다. 숫자 배지를 두지 않는다.
 import Link from 'next/link';
-import { SketchBookmark, SketchFriends, SketchHome, SketchLog, SketchUser } from '@/components/ui/SketchIcons';
+import {
+  SketchNavBookmark,
+  SketchNavHeart,
+  SketchNavHome,
+  SketchNavSettings,
+  SketchNavShare,
+} from '@/components/ui/SketchIcons';
 import { TABS, type TabKey } from '@/lib/app-chrome';
 
 const TAB_ICONS: Record<TabKey, React.ComponentType<{ size?: number; className?: string }>> = {
-  home: SketchBookmark,
-  records: SketchLog,
-  friends: SketchFriends,
-  me: SketchUser,
+  home: SketchNavHeart,
+  records: SketchNavBookmark,
+  friends: SketchNavShare,
+  me: SketchNavSettings,
 };
 
 export function BottomTabs({ active }: { active: TabKey | 'welcome' | null }) {
@@ -32,7 +38,7 @@ export function BottomTabs({ active }: { active: TabKey | 'welcome' | null }) {
             {isWelcomeActive ? (
               <span aria-hidden="true" className="absolute inset-x-[var(--spacing-06)] top-0 h-[var(--spacing-01)] rounded-b-full bg-brand" />
             ) : null}
-            <SketchHome size={20} />
+            <SketchNavHome size={20} />
             <span className="text-[11px] leading-[1.2] tracking-[-0.01em]">홈</span>
           </Link>
         </li>

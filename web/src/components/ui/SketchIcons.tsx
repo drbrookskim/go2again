@@ -222,3 +222,53 @@ export function SketchBookmark({ size = 20, className, ...rest }: IconProps) {
     </svg>
   );
 }
+
+/** 하단 내비바 1: 홈 (home-01 — 둥근 오각형 집 윤곽) */
+export function SketchNavHome({ size = 20, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M4 11.2c0-1.15.52-2.24 1.42-2.96l4.74-3.8c1.08-.86 2.6-.86 3.68 0l4.74 3.8c.9.72 1.42 1.81 1.42 2.96v5.3c0 2.21-1.79 4-4 4H8c-2.21 0-4-1.79-4-4v-5.3Z" />
+    </svg>
+  );
+}
+
+/** 하단 내비바 2: MY (favourite — 둥근 하트) */
+export function SketchNavHeart({ size = 20, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M19.46 5.05c-1.76-1.35-4.26-1.15-5.88.45L12 7.06 10.42 5.5c-1.62-1.6-4.12-1.8-5.88-.45-2.16 1.66-2.55 4.82-.85 7.04 1.47 1.92 4.1 4.44 7.06 6.95.72.61 1.78.61 2.5 0 2.96-2.51 5.59-5.03 7.06-6.95 1.7-2.22 1.31-5.38-.85-7.04Z" />
+    </svg>
+  );
+}
+
+/** 하단 내비바 3: 북마크 (bookmark-01 — 둥근 리본 북마크) */
+export function SketchNavBookmark({ size = 20, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M5.75 5.75c0-1.52 1.23-2.75 2.75-2.75h7c1.52 0 2.75 1.23 2.75 2.75v14.55c0 .72-.8 1.15-1.4.74l-4.17-2.85a1.2 1.2 0 0 0-1.36 0l-4.17 2.85c-.6.41-1.4-.02-1.4-.74V5.75Z" />
+    </svg>
+  );
+}
+
+/** 하단 내비바 4: 친구 (share-08 — 3노드 연결 그래프) */
+export function SketchNavShare({ size = 20, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <circle cx="6" cy="12" r="2.75" />
+      <circle cx="17.5" cy="6.25" r="2.75" />
+      <circle cx="17.5" cy="17.75" r="2.75" />
+      <path d="M8.5 10.75 15 7.5" />
+      <path d="M8.5 13.25 15 16.5" />
+    </svg>
+  );
+}
+
+/** 하단 내비바 5: 설정 (settings-01 — 6톱니 기어) */
+export function SketchNavSettings({ size = 20, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
+}

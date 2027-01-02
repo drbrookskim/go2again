@@ -7,7 +7,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { queryErrorMessage } from '@/components/states/ErrorState';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { SketchBookmark } from '@/components/ui/SketchIcons';
+import { SketchNavHeart } from '@/components/ui/SketchIcons';
 import { apiFetch } from '@/lib/fetch-api';
 import { markDataMutated } from '@/lib/mutation-sync';
 import type { SaveRequest, SaveResult, SaveSource } from '@/types/api';
@@ -109,7 +109,7 @@ export function SaveButton({
               )
         }
       >
-        {iconOnly ? <SketchBookmark size={18} /> : saved ? SAVED : SAVE}
+        {iconOnly ? <SketchNavHeart size={18} /> : saved ? SAVED : SAVE}
       </button>
 
       {confirmOpen ? (
