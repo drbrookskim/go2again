@@ -2,7 +2,7 @@
 // S-06 친구 연결 — REQ-03(AC-1~7), EX-12, Q-01, 리더 기본값 3·4
 // 초대 링크와 연락처로만 연결한다(아이디 검색 없음, D-10). 친구 수 숫자를 어디에도 쓰지 않는다(AC-4).
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { PageHero } from '@/components/layout/PageHero';
 import { Avatar } from '@/components/ui/Avatar';
@@ -17,11 +17,8 @@ import { hashPhones, isContactPickerSupported, pickContactPhones } from '@/lib/c
 import {
   buildSocialShareUrl,
   DEFAULT_INVITE_MESSAGE,
-  KAKAO_COPIED_TOAST,
   LINK_COPIED_TOAST,
   shareOrCopy,
-  shareToKakao,
-  type SocialShareTarget,
 } from '@/lib/share';
 import { useApiQuery } from '@/lib/use-api-query';
 import type {
@@ -70,6 +67,93 @@ type ContactsState =
 const SECTION_TITLE = 'pb-[var(--spacing-04)] text-base font-bold leading-[1.25] text-ink';
 const ROW = 'flex min-h-[var(--spacing-09)] items-center gap-[var(--spacing-04)] rounded-[var(--radius-nested)] border border-line bg-surface-2/50 px-[var(--spacing-04)] py-[var(--spacing-03)]';
 
+type InviteChannel = 'instagram' | 'x' | 'facebook' | 'linkedin';
+
+type InviteChannelOption = {
+  id: InviteChannel;
+  label: string;
+  description: string;
+  tag: string;
+};
+
+const INVITE_CHANNEL_OPTIONS: ReadonlyArray<InviteChannelOption> = [
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    description: 'DM·스토리에 바로 붙여넣기',
+    tag: '링크 복사',
+  },
+  {
+    id: 'x',
+    label: 'X',
+    description: '포스트 작성 창 바로 열기',
+    tag: '바로 게시',
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    description: '피드·메신저로 바로 공유',
+    tag: '피드 공유',
+  },
+  {
+    id: 'linkedin',
+    label: 'LinkedIn',
+    description: '네트워크 피드에 공유하기',
+    tag: '프로필 공유',
+  },
+];
+
+function InviteSocialIcon({ channel }: { channel: InviteChannel }) {
+  const common = {
+    width: 20,
+    height: 20,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true as const,
+    className: 'shrink-0',
+  };
+
+  if (channel === 'instagram') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.2" cy="6.8" r="0.8" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (channel === 'x') {
+    return (
+      <svg {...common}>
+        <path d="M4.5 4h4.2l10.8 16h-4.2L4.5 4Z" />
+        <path d="M19.2 4 13.1 11.1M10.9 12.9 4.8 20" />
+      </svg>
+    );
+  }
+  if (channel === 'facebook') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <path d="M14.8 8.2h-1.4c-1.1 0-1.9.8-1.9 1.9V21" />
+        <path d="M9.6 13.2h4.8" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <path d="M8.2 10.6v5.6" />
+      <circle cx="8.2" cy="7.9" r="0.8" fill="currentColor" stroke="none" />
+      <path d="M12 16.2v-5.6" />
+      <path d="M12 12.6c0-1.2.9-2.1 2.1-2.1s2.1.9 2.1 2.1v3.6" />
+    </svg>
+  );
+}
+
 export function FriendsScreen() {
   const { showToast } = useToast();
   const friends = useApiQuery<FriendsResult>('/api/friends');
@@ -77,6 +161,8 @@ export function FriendsScreen() {
   const [contacts, setContacts] = useState<ContactsState>({ status: 'idle' });
   const [manualLink, setManualLink] = useState<string | null>(null);
   const [inviteSheetUrl, setInviteSheetUrl] = useState<string | null>(null);
+  const [selectedInviteChannel, setSelectedInviteChannel] = useState<InviteChannel>('instagram');
+  const inviteRadioRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [hiddenRequests, setHiddenRequests] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ userId: string; name: string } | null>(null);
@@ -198,18 +284,42 @@ export function FriendsScreen() {
     if (outcome === 'manual') setManualLink(inviteSheetUrl);
   }
 
-  function shareInviteSocial(target: SocialShareTarget) {
+  async function shareSelectedInviteChannel() {
     if (!inviteSheetUrl) return;
-    if (target === 'kakao') {
-      void shareToKakao(inviteSheetUrl, DEFAULT_INVITE_MESSAGE).then((outcome) => {
-        if (outcome === 'copied') showToast(KAKAO_COPIED_TOAST);
-        if (outcome === 'manual') setManualLink(inviteSheetUrl);
-      });
+    if (selectedInviteChannel === 'instagram') {
+      const outcome = await shareOrCopy(inviteSheetUrl);
+      if (outcome === 'copied') showToast('인스타그램에 붙여넣을 수 있게 링크를 복사했어요');
+      if (outcome === 'manual') setManualLink(inviteSheetUrl);
       return;
     }
-    const shareUrl = buildSocialShareUrl(target, inviteSheetUrl, DEFAULT_INVITE_MESSAGE);
+    if (selectedInviteChannel === 'x') {
+      const shareUrl = buildSocialShareUrl('x', inviteSheetUrl, DEFAULT_INVITE_MESSAGE);
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      showToast('X 공유 창을 열었어요');
+      return;
+    }
+    if (selectedInviteChannel === 'facebook') {
+      const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(inviteSheetUrl)}`;
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      showToast('Facebook 공유 창을 열었어요');
+      return;
+    }
+    const shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(inviteSheetUrl)}`;
     window.open(shareUrl, '_blank', 'noopener,noreferrer');
-    showToast(target === 'threads' ? '스레드 공유 창을 열었어요' : 'X 공유 창을 열었어요');
+    showToast('LinkedIn 공유 창을 열었어요');
+  }
+
+  function handleInviteChannelKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, idx: number) {
+    const count = INVITE_CHANNEL_OPTIONS.length;
+    let nextIdx = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % count;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + count) % count;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = count - 1;
+    if (nextIdx === -1) return;
+    e.preventDefault();
+    setSelectedInviteChannel(INVITE_CHANNEL_OPTIONS[nextIdx].id);
+    inviteRadioRefs.current[nextIdx]?.focus();
   }
 
   async function findContacts() {
@@ -604,34 +714,89 @@ export function FriendsScreen() {
             친구에게 초대 링크를 보내고 서로의 진짜 맛집을 연결해 보세요.
           </p>
 
-          <div role="group" aria-label="SNS로 초대 링크 공유" className="grid grid-cols-3 gap-[var(--spacing-02)]">
-            <button
-              type="button"
-              onClick={() => shareInviteSocial('kakao')}
-              className="flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] bg-[#FEE500] px-2 text-xs font-bold text-[#191919] transition hover:brightness-95 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          <div className="flex flex-col gap-[var(--spacing-02)]">
+            <p
+              id="invite-channel-group-label"
+              className="text-[11px] font-bold tracking-[0.04em] text-ink-muted"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 3.5c-4.97 0-9 3.13-9 7 0 2.48 1.66 4.66 4.15 5.91-.18.67-.66 2.43-.76 2.81-.12.47.17.46.36.33.15-.1 2.38-1.61 3.35-2.27.62.09 1.25.14 1.9.14 4.97 0 9-3.13 9-7s-4.03-6.92-9-6.92Z" />
-              </svg>
-              <span>카카오톡</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => shareInviteSocial('threads')}
-              className="flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] bg-ink px-2 text-xs font-bold text-canvas transition hover:opacity-90 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              공유할 채널 선택
+            </p>
+            <div
+              role="radiogroup"
+              aria-labelledby="invite-channel-group-label"
+              className="grid grid-cols-2 gap-[var(--spacing-02)]"
             >
-              <span className="text-[17px] font-black leading-none" aria-hidden="true">@</span>
-              <span>스레드</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => shareInviteSocial('x')}
-              className="flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-xs font-bold text-ink transition hover:border-brand/50 hover:bg-brand-soft hover:text-brand active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              <span className="text-[16px] font-black leading-none" aria-hidden="true">𝕏</span>
-              <span>X</span>
-            </button>
+              {INVITE_CHANNEL_OPTIONS.map((opt, idx) => {
+                const selected = selectedInviteChannel === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    ref={(el) => {
+                      inviteRadioRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => setSelectedInviteChannel(opt.id)}
+                    onKeyDown={(e) => handleInviteChannelKeyDown(e, idx)}
+                    className={`group relative flex cursor-pointer flex-col gap-2 rounded-[var(--radius-control)] border p-3 text-left transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                      selected
+                        ? 'border-brand bg-brand-soft/45 ring-1 ring-brand/40'
+                        : 'border-line bg-surface-2/55 hover:border-brand/45 hover:bg-surface-2'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-nested)] border transition-colors ${
+                          selected
+                            ? 'border-brand/45 bg-brand text-brand-ink'
+                            : 'border-line bg-surface text-ink'
+                        }`}
+                      >
+                        <InviteSocialIcon channel={opt.id} />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                          selected ? 'border-brand bg-brand' : 'border-line bg-transparent'
+                        }`}
+                      >
+                        {selected ? <span className="h-1.5 w-1.5 rounded-full bg-brand-ink" /> : null}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-bold leading-[1.25] text-ink">{opt.label}</p>
+                      <p className="mt-0.5 line-clamp-1 text-[11px] font-medium leading-[1.35] text-ink-muted">
+                        {opt.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-auto pt-0.5">
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          selected
+                            ? 'bg-brand/15 text-brand'
+                            : 'bg-surface text-ink-muted'
+                        }`}
+                      >
+                        {opt.tag}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          <Button
+            variant="primary"
+            className="w-full"
+            onClick={() => void shareSelectedInviteChannel()}
+          >
+            {INVITE_CHANNEL_OPTIONS.find((o) => o.id === selectedInviteChannel)?.label}로 공유하기
+          </Button>
 
           <div className="flex items-center gap-[var(--spacing-02)] rounded-[var(--radius-control)] border border-line bg-surface-2/60 p-1.5 pl-3">
             <input
@@ -644,7 +809,7 @@ export function FriendsScreen() {
             <button
               type="button"
               onClick={() => void copyInviteFromSheet()}
-              className="inline-flex min-h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full bg-brand px-3.5 text-xs font-bold text-brand-ink transition hover:bg-brand-strong active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-flex min-h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full bg-surface px-3.5 text-xs font-bold text-ink border border-line transition hover:border-brand/50 hover:text-brand active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               링크 복사
             </button>
