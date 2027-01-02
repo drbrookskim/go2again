@@ -10,7 +10,7 @@ import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
-import { SketchArrowLeft, SketchFlag, SketchFriends, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
+import { SketchArrowLeft, SketchFlag, SketchFriends, SketchLog, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
 import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { formatFriendVisitLine, formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
@@ -48,11 +48,59 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
   const [memoDraft, setMemoDraft] = useState('');
   const [savingMemo, setSavingMemo] = useState(false);
   const [savingVisibility, setSavingVisibility] = useState(false);
+  const [togglingVisited, setTogglingVisited] = useState(false);
 
   const serverMemo = q.status === 'success' ? (q.data.myLatestVisit?.memo ?? '') : '';
   useEffect(() => {
     setMemoDraft(serverMemo);
   }, [serverMemo]);
+
+  async function toggleVisited() {
+    if (q.status !== 'success' || togglingVisited) return;
+    const currentlyVisited = Boolean(q.data.myRecord && q.data.myRecord.visitCount > 0);
+    const nextVisited = !currentlyVisited;
+    const prevRecord = q.data.myRecord;
+    setTogglingVisited(true);
+    q.setData((d) => ({
+      ...d,
+      myRecord: nextVisited
+        ? {
+            visitCount: Math.max(1, d.myRecord?.visitCount ?? 0),
+            lastVisitedAt: new Date().toISOString(),
+            isMyPlace: (d.myRecord?.visitCount ?? 0) >= 2,
+          }
+        : null,
+    }));
+    const r = await apiFetch<{
+      placeId: string;
+      visitCount: number;
+      lastVisitedAt: string | null;
+      isMyPlace: boolean;
+    }>(`/api/places/${encodeURIComponent(placeId)}/visited`, {
+      method: 'PATCH',
+      body: { visited: nextVisited },
+    });
+    setTogglingVisited(false);
+    if (!r.ok) {
+      q.setData((d) => ({ ...d, myRecord: prevRecord }));
+      showToast(queryErrorMessage(r.kind));
+      return;
+    }
+    q.setData((d) => ({
+      ...d,
+      myRecord:
+        r.data.visitCount > 0
+          ? {
+              visitCount: r.data.visitCount,
+              lastVisitedAt: r.data.lastVisitedAt,
+              isMyPlace: r.data.isMyPlace,
+            }
+          : null,
+    }));
+    markDataMutated();
+    window.dispatchEvent(new CustomEvent('dg:checkin-recorded'));
+    showToast(nextVisited ? '실제 방문으로 표시했어요' : '방문예정으로 변경했어요');
+  }
 
   async function changeVisibility(next: Visibility) {
     if (q.status !== 'success' || savingVisibility) return;
@@ -183,48 +231,21 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
       {header(
         place.name,
         <div className="flex items-center gap-1.5">
-          <span
-            role="img"
-            aria-label={hasActualVisit ? '실제 방문함' : '방문예정'}
-            title={hasActualVisit ? `실제 방문함 (${myRecord?.visitCount ?? 1}회)` : '방문예정 (미방문)'}
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
+          <button
+            type="button"
+            aria-pressed={hasActualVisit}
+            aria-label={hasActualVisit ? `${place.name} 실제 방문함 (탭하여 방문예정으로 변경)` : `${place.name} 방문예정 (탭하여 실제방문으로 변경)`}
+            title={hasActualVisit ? `실제 방문함 (${myRecord?.visitCount ?? 1}회 · 탭하여 방문예정으로 변경)` : '방문예정 (탭하여 실제방문으로 변경)'}
+            disabled={togglingVisited}
+            onClick={() => void toggleVisited()}
+            className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 ${
               hasActualVisit
-                ? 'border-[#34d17a]/45 bg-[#34d17a]/15 text-[#34d17a]'
-                : 'border-line bg-surface-2/60 text-ink-muted'
+                ? 'border-[#34d17a]/55 bg-[#34d17a]/15 text-[#34d17a] shadow-sm hover:bg-[#34d17a]/25'
+                : 'border-line bg-surface-2/80 text-ink-muted hover:border-[#34d17a]/50 hover:text-[#34d17a]'
             }`}
           >
-            {hasActualVisit ? (
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="m8.5 12.2 2.4 2.4 4.8-5.1" />
-              </svg>
-            ) : (
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7.5v4.8l3 1.8" />
-              </svg>
-            )}
-          </span>
+            <SketchLog size={18} />
+          </button>
           <SaveButton
             placeId={place.placeId}
             placeName={place.name}

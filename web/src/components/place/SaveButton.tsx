@@ -7,6 +7,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { queryErrorMessage } from '@/components/states/ErrorState';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import { SketchBookmark } from '@/components/ui/SketchIcons';
 import { apiFetch } from '@/lib/fetch-api';
 import { markDataMutated } from '@/lib/mutation-sync';
 import type { SaveRequest, SaveResult, SaveSource } from '@/types/api';
@@ -21,24 +22,6 @@ type Props = {
   iconOnly?: boolean;
   onChange?: (saved: boolean, visited?: boolean) => void;
 };
-
-function MyStarIcon({ filled }: { filled: boolean }) {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 2.9 14.9 8.7l6.4.9-4.6 4.5 1.1 6.4L12 17.5 6.2 20.5l1.1-6.4L2.7 9.6l6.4-.9L12 2.9Z" />
-    </svg>
-  );
-}
 
 export function SaveButton({
   placeId,
@@ -126,7 +109,7 @@ export function SaveButton({
               )
         }
       >
-        {iconOnly ? <MyStarIcon filled={saved} /> : saved ? SAVED : SAVE}
+        {iconOnly ? <SketchBookmark size={18} /> : saved ? SAVED : SAVE}
       </button>
 
       {confirmOpen ? (
