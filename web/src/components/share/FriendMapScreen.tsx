@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/states/Skeleton';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SpringTabPill } from '@/components/ui/SpringTabPill';
+import { SketchGridView, SketchListView } from '@/components/ui/SketchIcons';
 import { formatPlaceRegion } from '@/domain/format';
 import { formatMonthDayKst } from '@/domain/time';
 import type { PlaceMemoEntry } from '@/domain/ontology';
@@ -180,29 +181,13 @@ export function FriendMapScreen({ userId }: { userId: string }) {
                     value: 'list',
                     ariaLabel: '리스트 보기',
                     title: '리스트 보기',
-                    label: (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M8 6h12" />
-                        <path d="M8 12h12" />
-                        <path d="M8 18h12" />
-                        <path d="M4 6h.01" />
-                        <path d="M4 12h.01" />
-                        <path d="M4 18h.01" />
-                      </svg>
-                    ),
+                    label: <SketchListView size={14} />,
                   },
                   {
                     value: 'grid',
                     ariaLabel: '카드 보기',
                     title: '카드 보기',
-                    label: (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-                        <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-                        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-                        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-                      </svg>
-                    ),
+                    label: <SketchGridView size={14} />,
                   },
                 ]}
               />

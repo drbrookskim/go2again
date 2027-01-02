@@ -9,7 +9,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog';
 import { Dialog } from '@/components/ui/Dialog';
-import { SketchArrowRight } from '@/components/ui/SketchIcons';
+import { SketchDelete, SketchArrowRight } from '@/components/ui/SketchIcons';
 import { ErrorState, SERVER_ERROR_MESSAGE, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { apiFetch } from '@/lib/fetch-api';
@@ -688,9 +688,9 @@ export function FriendsScreen() {
                             title={isLastAdmin ? '마지막 관리자는 삭제할 수 없어요' : `${m.name} 친구 삭제`}
                             aria-label={`${m.name} 친구 삭제`}
                             onClick={() => setDeleteTarget({ userId: m.userId, name: m.name })}
-                            className="inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-line bg-surface px-2.5 text-[11px] font-semibold leading-none text-ink-muted transition hover:border-accent/60 hover:text-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-nested)] border border-line bg-surface text-ink-muted transition hover:border-accent/60 hover:text-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
                           >
-                            삭제
+                            <SketchDelete size={15} />
                           </button>
                         ) : null}
                       </div>

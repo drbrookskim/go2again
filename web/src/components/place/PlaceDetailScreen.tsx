@@ -10,7 +10,17 @@ import { ErrorState, queryErrorMessage } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
-import { SketchArrowLeft, SketchFlag, SketchFriends, SketchNavBookmark, SketchPin, SketchShield } from '@/components/ui/SketchIcons';
+import {
+  SketchArrowLeft,
+  SketchFlag,
+  SketchFriends,
+  SketchNavBookmark,
+  SketchPin,
+  SketchShield,
+  SketchVisibilityFriends,
+  SketchVisibilityPrivate,
+  SketchVisibilityPublic,
+} from '@/components/ui/SketchIcons';
 import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { formatFriendVisitLine, formatPlaceRegion, formatVisitLine } from '@/domain/format';
 import { apiFetch } from '@/lib/fetch-api';
@@ -28,10 +38,15 @@ import * as T from '@/components/home/copy';
 import { ExternalMapButtons } from './ExternalMapButtons';
 import { SaveButton } from './SaveButton';
 
-const PLACE_VISIBILITY_OPTIONS: ReadonlyArray<{ value: Visibility; label: string; toast: string }> = [
-  { value: 'private', label: '나만 보기', toast: '이 장소는 나만 볼 수 있어요' },
-  { value: 'friends', label: '친구 공개', toast: '이 장소를 맞팔 친구에게 공개해요' },
-  { value: 'link', label: '전체공개', toast: '이 장소를 전체공개로 설정했어요' },
+const PLACE_VISIBILITY_OPTIONS: ReadonlyArray<{
+  value: Visibility;
+  label: string;
+  toast: string;
+  Icon: React.ComponentType<{ size?: number; className?: string }>;
+}> = [
+  { value: 'private', label: '나만 보기', toast: '이 장소는 나만 볼 수 있어요', Icon: SketchVisibilityPrivate },
+  { value: 'friends', label: '친구 공개', toast: '이 장소를 맞팔 친구에게 공개해요', Icon: SketchVisibilityFriends },
+  { value: 'link', label: '전체공개', toast: '이 장소를 전체공개로 설정했어요', Icon: SketchVisibilityPublic },
 ];
 
 function subtitle(p: PlaceDetail): string {
@@ -367,7 +382,7 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
       </div>
 
       <div className="border-t border-warm-border px-[var(--spacing-05)] py-[var(--spacing-04)]">
-        <div className="flex items-center justify-between gap-[var(--spacing-03)]">
+        <div className="flex flex-col gap-[var(--spacing-02)]">
           <span className="flex items-center gap-1.5 text-sm font-bold text-ink">
             <SketchShield size={15} className="text-brand" />
             공유 범위
@@ -376,12 +391,20 @@ export function PlaceDetailScreen({ placeId }: { placeId: string }) {
             ariaLabel="이 장소 공유 범위"
             role="group"
             size="sm"
+            fullWidth
             value={myVisibility}
             disabled={savingVisibility}
             onChange={(next) => void changeVisibility(next)}
-            options={PLACE_VISIBILITY_OPTIONS.map((opt) => ({
-              value: opt.value,
-              label: opt.label,
+            options={PLACE_VISIBILITY_OPTIONS.map(({ value, label, Icon }) => ({
+              value,
+              ariaLabel: label,
+              title: label,
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon size={14} />
+                  <span>{label}</span>
+                </span>
+              ),
             }))}
           />
         </div>

@@ -151,13 +151,13 @@ export function SketchShield({ size = 18, className, ...rest }: IconProps) {
   );
 }
 
-/** 로그아웃 문 스케치 */
+/** 로그아웃 아이콘 (logout-01 — 둥근 문 프레임 + 우측 화살표) */
 export function SketchLogout({ size = 18, className, ...rest }: IconProps) {
   return (
     <svg {...baseProps(size, className, rest)}>
-      <path d="M13.4 4.4H6.6c-.9 0-1.6.7-1.6 1.6v12c0 .9.7 1.6 1.6 1.6h6.8" />
-      <path d="M10.4 12h9" />
-      <path d="M16.2 8.6 19.6 12l-3.4 3.4" />
+      <path d="M14.5 7.5V6.2c0-1.3-1-2.4-2.3-2.5L7 3.1C5.4 2.9 4 4.2 4 5.8v12.4c0 1.6 1.4 2.9 3 2.7l5.2-.6c1.3-.1 2.3-1.2 2.3-2.5v-1.3" />
+      <path d="M10.5 12h9.5" />
+      <path d="M17 8.5 20.5 12 17 15.5" />
     </svg>
   );
 }
@@ -269,6 +269,76 @@ export function SketchNavSettings({ size = 20, className, ...rest }: IconProps) 
     <svg {...baseProps(size, className, rest)}>
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
+}
+
+/** 공유 범위 1: 나만 보기 (user) */
+export function SketchVisibilityPrivate({ size = 15, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M5.5 20c.6-3.7 3.1-5.8 6.5-5.8s5.9 2.1 6.5 5.8" />
+    </svg>
+  );
+}
+
+/** 공유 범위 2: 친구 공개 (user-group) */
+export function SketchVisibilityFriends({ size = 15, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <circle cx="12" cy="9.2" r="2.9" />
+      <path d="M7.2 19.6c.4-3.1 2.2-4.8 4.8-4.8s4.4 1.7 4.8 4.8" />
+      <path d="M7.6 5.2a2.5 2.5 0 0 0-2 3.8" />
+      <path d="M4 17.2c.3-2 1.4-3.3 3-3.8" />
+      <path d="M16.4 5.2a2.5 2.5 0 0 1 2 3.8" />
+      <path d="M20 17.2c-.3-2-1.4-3.3-3-3.8" />
+    </svg>
+  );
+}
+
+/** 공유 범위 3: 전체공개 (view) */
+export function SketchVisibilityPublic({ size = 15, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M2.5 12s3.7-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.7 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </svg>
+  );
+}
+
+/** 카드(그리드) 보기 아이콘 (grid-view) */
+export function SketchGridView({ size = 15, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+    </svg>
+  );
+}
+
+/** 리스트 보기 아이콘 (list-view — 3단 둥근 바) */
+export function SketchListView({ size = 15, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <rect x="3.5" y="4" width="17" height="3.6" rx="1.4" />
+      <rect x="3.5" y="10.2" width="17" height="3.6" rx="1.4" />
+      <rect x="3.5" y="16.4" width="17" height="3.6" rx="1.4" />
+    </svg>
+  );
+}
+
+/** 삭제 아이콘 (delete-02 — 뚜껑 손잡이 + 2줄 휴지통) */
+export function SketchDelete({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M4.5 6.8h15" />
+      <path d="M9.2 6.8V5.2c0-.9.7-1.6 1.6-1.6h2.4c.9 0 1.6.7 1.6 1.6v1.6" />
+      <path d="M6.4 6.8l.9 11.4c.1 1.2 1.1 2.2 2.4 2.2h4.6c1.3 0 2.3-1 2.4-2.2l.9-11.4" />
+      <path d="M10.2 11.2v5" />
+      <path d="M13.8 11.2v5" />
     </svg>
   );
 }

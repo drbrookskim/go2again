@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
+import { SketchDelete } from '@/components/ui/SketchIcons';
 
 const DELETE_REVEAL_W = 84;
 
@@ -161,21 +162,7 @@ function SwipeBookmarkItem({
           }}
           className="flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 bg-[#e5484d] text-[12px] font-bold leading-none text-white transition-colors hover:bg-[#d9383d] active:bg-[#c82d32] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
         >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 6h18" />
-            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-          </svg>
+          <SketchDelete size={16} />
           <span>삭제</span>
         </button>
       </div>
