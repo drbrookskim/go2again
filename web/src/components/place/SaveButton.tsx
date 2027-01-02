@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { queryErrorMessage } from '@/components/states/ErrorState';
 import { Button, buttonClass } from '@/components/ui/Button';
+import { CircularCheckbox } from '@/components/ui/CircularCheckbox';
 import { Dialog } from '@/components/ui/Dialog';
 import { SketchNavHeart } from '@/components/ui/SketchIcons';
 import { apiFetch } from '@/lib/fetch-api';
@@ -121,13 +122,13 @@ export function SaveButton({
           }}
           testId="my-register-dialog"
         >
-          <label className="flex cursor-pointer items-start gap-[var(--spacing-03)] rounded-[var(--radius-control)] border border-line bg-surface-2/50 p-[var(--spacing-04)] transition hover:border-brand/50">
-            <input
-              type="checkbox"
+          <label className="group flex cursor-pointer items-start gap-[var(--spacing-03)] rounded-[var(--radius-control)] border border-line bg-surface-2/50 p-[var(--spacing-04)] transition hover:border-brand/50">
+            <CircularCheckbox
               checked={visitedChecked}
               disabled={busy}
-              onChange={(e) => setVisitedChecked(e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand)]"
+              ariaLabel="실제 방문했어요"
+              onChange={(next) => setVisitedChecked(next)}
+              className="mt-0.5"
             />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-sm font-bold leading-[1.3] text-ink">실제 방문했어요</span>

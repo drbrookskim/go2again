@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { signOut } from '@/auth';
 import { PageHero } from '@/components/layout/PageHero';
 import { PreferredMapCard } from '@/components/settings/PreferredMapCard';
+import { NotificationSettingsCard } from '@/components/settings/NotificationSettingsCard';
 import { SketchArrowRight, SketchLogout, SketchShield } from '@/components/ui/SketchIcons';
 
 async function logout() {
@@ -55,6 +56,8 @@ export default function MePage() {
         </div>
 
         <PreferredMapCard />
+
+        <NotificationSettingsCard />
 
         <form action={logout} className="soft-card overflow-hidden rounded-[var(--radius-panel)]">
           <button

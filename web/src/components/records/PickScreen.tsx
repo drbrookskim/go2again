@@ -11,6 +11,7 @@ import { PageHero } from '@/components/layout/PageHero';
 import { ErrorState, RETRY_LABEL } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/states/Skeleton';
 import { Button, LinkButton } from '@/components/ui/Button';
+import { CircularCheckbox } from '@/components/ui/CircularCheckbox';
 import { SketchArrowLeft, SketchArrowRight, SketchFriends, SketchPin } from '@/components/ui/SketchIcons';
 import { isOneOf, MVP_AREAS } from '@/domain/constants';
 import { formatPlaceRegion } from '@/domain/format';
@@ -218,10 +219,8 @@ function Choose({ area, onArea }: { area: PickArea; onArea: (a: PickArea) => voi
                         : 'hover:bg-surface-2/40'
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    aria-label={place.name}
-                    className="h-5 w-5 shrink-0 accent-[var(--brand)]"
+                  <CircularCheckbox
+                    ariaLabel={place.name}
                     checked={checked}
                     disabled={alreadyMine || status === 'saving'}
                     onChange={() => toggle(place.placeId)}

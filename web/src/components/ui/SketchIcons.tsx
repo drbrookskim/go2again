@@ -326,3 +326,33 @@ export const VISIBILITY_ICONS = {
   friends: SketchVisibilityFriends,
   link: SketchVisibilityPublic,
 } as const;
+
+/** 편집 아이콘 (edit-02 — 연필 + 밑줄) */
+export function SketchEdit({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M14.2 5.2 18.8 9.8" />
+      <path d="M4.5 19.5h3.3c.5 0 1-.2 1.4-.6l9.6-9.6c1-1 1-2.6 0-3.6l-.5-.5c-1-1-2.6-1-3.6 0l-9.6 9.6c-.4.4-.6.9-.6 1.4v3.3Z" />
+      <path d="M13.5 19.5h6" />
+    </svg>
+  );
+}
+
+/** 알림 아이콘 (notification-01 — 둥근 종 + 하단 추) */
+export function SketchNotification({ size = 18, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M18.2 14.2V10a6.2 6.2 0 1 0-12.4 0v4.2c0 .9-.4 1.7-1.1 2.2-.8.6-.4 1.9.6 1.9h13.4c1 0 1.4-1.3.6-1.9-.7-.5-1.1-1.3-1.1-2.2Z" />
+      <path d="M9.4 18.3a2.6 2.6 0 0 0 5.2 0" />
+    </svg>
+  );
+}
+
+/** 체크 아이콘 (tick-02 — 깔끔한 체크 마크) */
+export function SketchTick({ size = 14, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <path d="M5 12.8 9.5 17.3 19 7.2" strokeWidth={2.2} />
+    </svg>
+  );
+}

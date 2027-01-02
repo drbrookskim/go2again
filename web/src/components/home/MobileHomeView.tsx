@@ -11,7 +11,7 @@ import { AvatarGroup } from '@/components/ui/AvatarGroup';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
-import { SketchGridView, SketchListView, SketchNavHeart, SketchUser, VISIBILITY_ICONS } from '@/components/ui/SketchIcons';
+import { SketchEdit, SketchGridView, SketchListView, SketchNavHeart, SketchUser, VISIBILITY_ICONS } from '@/components/ui/SketchIcons';
 import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { formatPlaceRegion } from '@/domain/format';
@@ -923,9 +923,10 @@ export function MobileHomeView({
               type="button"
               onClick={openProfileEditor}
               aria-label="프로필 편집"
-              className="mt-[var(--spacing-02)] inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2 px-3.5 text-xs font-bold leading-none text-ink transition hover:border-brand/60 hover:bg-brand-soft hover:text-brand active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              title="프로필 편집"
+              className="mt-[var(--spacing-02)] inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-2 text-ink transition hover:border-brand/60 hover:bg-brand-soft hover:text-brand active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              프로필 편집
+              <SketchEdit size={17} />
             </button>
           </div>
 
