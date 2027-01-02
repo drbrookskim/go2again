@@ -66,6 +66,7 @@ export function SemanticGravityAtlas({
   onSelect,
   onBackgroundClick,
   onPromotePlace,
+  containerClassName,
 }: {
   graph: OntologyGraph;
   lens?: 'all' | 'shared' | 'solo' | 'planned' | 'next';
@@ -73,6 +74,7 @@ export function SemanticGravityAtlas({
   onSelect: (id: string) => void;
   onBackgroundClick?: () => void;
   onPromotePlace: (placeId: string, placeName: string) => void;
+  containerClassName?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -880,7 +882,9 @@ export function SemanticGravityAtlas({
     return (
       <div
         className={`relative flex flex-col overflow-hidden rounded-3xl bg-surface shadow-float ${
-          isFullscreen ? 'fixed inset-3 z-50 ring-1 ring-line/60' : 'h-[58dvh] min-h-[420px] lg:h-[calc(100dvh-180px)] lg:min-h-[580px]'
+          isFullscreen
+            ? 'fixed inset-3 z-50 ring-1 ring-line/60'
+            : (containerClassName ?? 'h-[58dvh] min-h-[420px] lg:h-[calc(100dvh-180px)] lg:min-h-[580px]')
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 bg-surface-2/40 px-3 py-2.5 lg:px-4 lg:py-3">
@@ -948,7 +952,9 @@ export function SemanticGravityAtlas({
     <div
       ref={containerRef}
       className={`relative overflow-hidden rounded-3xl bg-surface shadow-float ${
-        isFullscreen ? 'fixed inset-3 z-50 ring-1 ring-line/60' : 'h-[58dvh] min-h-[420px] lg:h-[calc(100dvh-180px)] lg:min-h-[580px]'
+        isFullscreen
+          ? 'fixed inset-3 z-50 ring-1 ring-line/60'
+          : (containerClassName ?? 'h-[58dvh] min-h-[420px] lg:h-[calc(100dvh-180px)] lg:min-h-[580px]')
       }`}
     >
       <canvas

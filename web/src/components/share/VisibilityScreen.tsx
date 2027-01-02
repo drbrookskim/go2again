@@ -10,6 +10,7 @@ import { LINK_COPIED_TOAST, shareOrCopy } from '@/lib/share';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { MeResult, ShareLinkResult, VisibilityRequest } from '@/types/api';
 import { BackHeader } from './BackHeader';
+import { FriendKnowledgeGraphCard } from './FriendKnowledgeGraphCard';
 import * as T from './copy';
 
 export function VisibilityScreen() {
@@ -63,6 +64,8 @@ export function VisibilityScreen() {
     <section className="space-y-[var(--spacing-04)] pb-[var(--spacing-05)]">
       <BackHeader title={T.VISIBILITY_TITLE} />
       <div className="flex flex-col gap-[var(--spacing-04)] px-[var(--spacing-05)]">
+        <FriendKnowledgeGraphCard />
+
         <div className="soft-card flex flex-col gap-[var(--spacing-04)] rounded-[var(--radius-panel)] p-[var(--spacing-05)]">
           <div className="flex flex-col gap-[var(--spacing-01)]">
             <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
