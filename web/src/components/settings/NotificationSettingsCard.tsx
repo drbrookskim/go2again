@@ -178,52 +178,66 @@ export function NotificationSettingsCard() {
         </svg>
       </button>
 
-      {open ? (
-        <div
-          id="notification-settings-tree"
-          className="border-t border-line/60 bg-surface-2/25 px-[var(--spacing-05)] py-[var(--spacing-04)]"
-        >
-          <div className="flex items-center justify-between gap-[var(--spacing-03)] rounded-[var(--radius-control)] border border-line/70 bg-surface px-3.5 py-2.5">
-            <div className="min-w-0">
-              <p className="text-[13px] font-bold text-ink">전체 알림 받기</p>
-              <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
-                친구 활동과 맛집 소식을 놓치지 않고 받아요
-              </p>
+      <div
+        id="notification-settings-tree"
+        aria-hidden={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          open ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div
+            className={`border-t border-line/60 bg-surface-2/25 px-[var(--spacing-05)] py-[var(--spacing-04)] transition-transform duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              open ? 'translate-y-0' : '-translate-y-2'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-[var(--spacing-03)] rounded-[var(--radius-control)] border border-line/70 bg-surface px-3.5 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold text-ink">전체 알림 받기</p>
+                <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
+                  친구 활동과 맛집 소식을 놓치지 않고 받아요
+                </p>
+              </div>
+              <Switch
+                checked={prefs.enabled}
+                disabled={!open}
+                label="전체 알림 받기"
+                onToggle={() => void toggleMaster()}
+              />
             </div>
-            <Switch checked={prefs.enabled} label="전체 알림 받기" onToggle={() => void toggleMaster()} />
-          </div>
 
-          <ul className="mt-[var(--spacing-03)] flex flex-col gap-[var(--spacing-02)] pl-2">
-            {SUB_ITEMS.map((item, idx) => {
-              const isLast = idx === SUB_ITEMS.length - 1;
-              return (
-                <li key={item.key} className="relative flex items-center justify-between gap-[var(--spacing-03)] pl-5 py-1">
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute left-1 top-0 w-px bg-line ${isLast ? 'h-1/2' : 'h-full'}`}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-1 top-1/2 h-px w-3 bg-line"
-                  />
-                  <div className="min-w-0">
-                    <p className={`text-xs font-bold ${prefs.enabled ? 'text-ink' : 'text-ink-muted'}`}>
-                      {item.label}
-                    </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-ink-muted">{item.desc}</p>
-                  </div>
-                  <Switch
-                    checked={prefs.enabled && prefs[item.key]}
-                    disabled={!prefs.enabled}
-                    label={item.label}
-                    onToggle={() => toggleSub(item.key)}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+            <ul className="mt-[var(--spacing-03)] flex flex-col gap-[var(--spacing-02)] pl-2">
+              {SUB_ITEMS.map((item, idx) => {
+                const isLast = idx === SUB_ITEMS.length - 1;
+                return (
+                  <li key={item.key} className="relative flex items-center justify-between gap-[var(--spacing-03)] pl-5 py-1">
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute left-1 top-0 w-px bg-line ${isLast ? 'h-1/2' : 'h-full'}`}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1 top-1/2 h-px w-3 bg-line"
+                    />
+                    <div className="min-w-0">
+                      <p className={`text-xs font-bold ${prefs.enabled ? 'text-ink' : 'text-ink-muted'}`}>
+                        {item.label}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-medium text-ink-muted">{item.desc}</p>
+                    </div>
+                    <Switch
+                      checked={prefs.enabled && prefs[item.key]}
+                      disabled={!open || !prefs.enabled}
+                      label={item.label}
+                      onToggle={() => toggleSub(item.key)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

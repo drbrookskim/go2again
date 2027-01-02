@@ -83,68 +83,78 @@ export function PreferredMapCard() {
         </svg>
       </button>
 
-      {open ? (
-        <fieldset
-          id="preferred-map-tree"
-          className="border-t border-line/70 px-[var(--spacing-05)] pb-[var(--spacing-05)] pt-[var(--spacing-03)]"
-        >
-          <legend className="sr-only">자주 사용하는 지도 앱</legend>
-          <ul role="tree" aria-label="지도 앱 목록" className="flex flex-col">
-            {OPTIONS.map((o, idx) => {
-              const selected = preferred === o.value;
-              const isLast = idx === OPTIONS.length - 1;
-              const id = o.value ?? 'none';
-              const Icon = o.value ? MAP_ICONS[o.value] : SketchPin;
-              return (
-                <li
-                  key={id}
-                  role="treeitem"
-                  aria-selected={selected}
-                  className="relative pl-[var(--spacing-06)] pt-[var(--spacing-02)]"
-                >
-                  {/* 트리 세로선(마지막 항목은 분기점까지만 표시) */}
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute left-[var(--spacing-04)] top-0 w-px bg-line ${
-                      isLast ? 'h-[28px]' : 'bottom-0'
-                    }`}
-                  />
-                  {/* 트리 가로 분기선 */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-[var(--spacing-04)] top-[28px] h-px w-[var(--spacing-04)] bg-line"
-                  />
-                  <label
-                    className={`flex min-h-[var(--spacing-09)] cursor-pointer items-start gap-[var(--spacing-03)] rounded-[var(--radius-control)] border px-[var(--spacing-04)] py-[var(--spacing-03)] transition focus-within:outline focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-brand ${
-                      selected
-                        ? 'border-brand/60 bg-brand-soft text-ink'
-                        : 'border-line bg-surface-2/50 hover:border-brand/40 hover:bg-surface-2'
-                    }`}
+      <div
+        id="preferred-map-tree"
+        aria-hidden={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          open ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <fieldset
+            disabled={!open}
+            className={`border-t border-line/70 px-[var(--spacing-05)] pb-[var(--spacing-05)] pt-[var(--spacing-03)] transition-transform duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              open ? 'translate-y-0' : '-translate-y-2'
+            }`}
+          >
+            <legend className="sr-only">자주 사용하는 지도 앱</legend>
+            <ul role="tree" aria-label="지도 앱 목록" className="flex flex-col">
+              {OPTIONS.map((o, idx) => {
+                const selected = preferred === o.value;
+                const isLast = idx === OPTIONS.length - 1;
+                const id = o.value ?? 'none';
+                const Icon = o.value ? MAP_ICONS[o.value] : SketchPin;
+                return (
+                  <li
+                    key={id}
+                    role="treeitem"
+                    aria-selected={selected}
+                    className="relative pl-[var(--spacing-06)] pt-[var(--spacing-02)]"
                   >
-                    <input
-                      type="radio"
-                      name="preferred-map-app"
-                      value={id}
-                      checked={selected}
-                      onChange={() => select(o.value)}
-                      className="mt-[var(--spacing-01)] h-[var(--spacing-04)] w-[var(--spacing-04)] shrink-0 accent-[var(--brand)]"
+                    {/* 트리 세로선(마지막 항목은 분기점까지만 표시) */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute left-[var(--spacing-04)] top-0 w-px bg-line ${
+                        isLast ? 'h-[28px]' : 'bottom-0'
+                      }`}
                     />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex items-center gap-[var(--spacing-02)] text-[13px] font-bold leading-[1.3] text-ink">
-                        <Icon size={14} className={selected ? 'text-brand' : 'text-ink-muted'} />
-                        <span>{o.label}</span>
+                    {/* 트리 가로 분기선 */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-[var(--spacing-04)] top-[28px] h-px w-[var(--spacing-04)] bg-line"
+                    />
+                    <label
+                      className={`flex min-h-[var(--spacing-09)] cursor-pointer items-start gap-[var(--spacing-03)] rounded-[var(--radius-control)] border px-[var(--spacing-04)] py-[var(--spacing-03)] transition focus-within:outline focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-brand ${
+                        selected
+                          ? 'border-brand/60 bg-brand-soft text-ink'
+                          : 'border-line bg-surface-2/50 hover:border-brand/40 hover:bg-surface-2'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="preferred-map-app"
+                        value={id}
+                        checked={selected}
+                        onChange={() => select(o.value)}
+                        className="mt-[var(--spacing-01)] h-[var(--spacing-04)] w-[var(--spacing-04)] shrink-0 accent-[var(--brand)]"
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex items-center gap-[var(--spacing-02)] text-[13px] font-bold leading-[1.3] text-ink">
+                          <Icon size={14} className={selected ? 'text-brand' : 'text-ink-muted'} />
+                          <span>{o.label}</span>
+                        </span>
+                        <span className="mt-[var(--spacing-01)] text-[11px] font-medium leading-[1.35] text-ink-muted">
+                          {o.desc}
+                        </span>
                       </span>
-                      <span className="mt-[var(--spacing-01)] text-[11px] font-medium leading-[1.35] text-ink-muted">
-                        {o.desc}
-                      </span>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-      ) : null}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        </div>
+      </div>
     </div>
   );
 }
