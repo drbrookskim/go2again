@@ -11,8 +11,8 @@ type VisitedResult = {
   isMyPlace: boolean;
 };
 
-export const PATCH = withAuth(async ({ req, userId, params }) => {
-  const placeId = params.placeId;
+export const PATCH = withAuth<{ placeId: string }>(async ({ req, userId, params }) => {
+  const { placeId } = await params;
   if (!placeId) throw new ApiFailure(400, 'VALIDATION_ERROR', '장소를 찾을 수 없어요');
   const body = (await readJson(req)) as VisitedBody;
   if (typeof body?.visited !== 'boolean') {
