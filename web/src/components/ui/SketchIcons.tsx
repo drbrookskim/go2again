@@ -20,15 +20,9 @@ function baseProps(size: number, className = '', rest: SVGProps<SVGSVGElement>) 
   };
 }
 
-/** 홈: 지붕과 문이 살짝 비뚤게 그려진 작은 가게/집 스케치 */
+/** 홈: 둥근 오각형 집 윤곽 (home-01) */
 export function SketchHome({ size = 18, className, ...rest }: IconProps) {
-  return (
-    <svg {...baseProps(size, className, rest)}>
-      <path d="M3.2 10.8 11.7 3.6c.3-.25.7-.24 1 .02l8.1 7.1" />
-      <path d="M5.4 9.5v9.8c0 .5.4.9.9.9h11.3c.5 0 .9-.4.9-.9V9.6" />
-      <path d="M9.8 20.1v-5.6c0-.4.3-.7.7-.7h2.9c.4 0 .7.3.7.7v5.6" />
-    </svg>
-  );
+  return <SketchNavHome size={size} className={className} {...rest} />;
 }
 
 /** 기록: 책갈피가 꽂힌 단골 수첩 스케치 */
@@ -44,26 +38,14 @@ export function SketchLog({ size = 18, className, ...rest }: IconProps) {
   );
 }
 
-/** 친구: 나란히 선 두 사람 스케치 */
+/** 친구: 그룹 아이콘 (user-group 통일) */
 export function SketchFriends({ size = 18, className, ...rest }: IconProps) {
-  return (
-    <svg {...baseProps(size, className, rest)}>
-      <path d="M9.2 11.2a3.1 3.1 0 1 0-.1-6.2 3.1 3.1 0 0 0 .1 6.2Z" />
-      <path d="M3.6 19.6c.4-3.1 2.7-5 5.6-5s5.1 1.9 5.5 5" />
-      <path d="M16.1 11.4a2.4 2.4 0 1 0 0-4.8" />
-      <path d="M16.4 14.9c2.2.3 3.8 1.8 4.2 4.5" />
-    </svg>
-  );
+  return <SketchVisibilityFriends size={size} className={className} {...rest} />;
 }
 
-/** MY: 스탬프 배지 프로필 스케치 */
+/** 사용자: 프로필 아이콘 (user 통일) */
 export function SketchUser({ size = 18, className, ...rest }: IconProps) {
-  return (
-    <svg {...baseProps(size, className, rest)}>
-      <path d="M12 11.6a3.5 3.5 0 1 0-.1-7 3.5 3.5 0 0 0 .1 7Z" />
-      <path d="M5.2 19.8c.7-3.4 3.4-5.2 6.8-5.2s6.1 1.8 6.8 5.2" />
-    </svg>
-  );
+  return <SketchVisibilityPrivate size={size} className={className} {...rest} />;
 }
 
 /** 체크인 카메라 스케치 */
@@ -213,14 +195,9 @@ export function SketchLogin({ size = 18, className, ...rest }: IconProps) {
   );
 }
 
-/** MY 맛집 북마크 스케치 아이콘 (손그림 리본 북마크) */
+/** 북마크 아이콘 (bookmark-01 통일) */
 export function SketchBookmark({ size = 20, className, ...rest }: IconProps) {
-  return (
-    <svg {...baseProps(size, className, rest)}>
-      <path d="M6.2 4.6c0-.8.6-1.4 1.4-1.4h8.8c.8 0 1.4.6 1.4 1.4v15.8l-5.8-3.8-5.8 3.8V4.6Z" />
-      <path d="M12 7.8v4.2M9.9 9.9h4.2" />
-    </svg>
-  );
+  return <SketchNavBookmark size={size} className={className} {...rest} />;
 }
 
 /** 하단 내비바 1: 홈 (home-01 — 둥근 오각형 집 윤곽) */
@@ -342,3 +319,10 @@ export function SketchDelete({ size = 16, className, ...rest }: IconProps) {
     </svg>
   );
 }
+
+/** 공유 범위별 공통 아이콘 맵 (private=user · friends=user-group · link=view) */
+export const VISIBILITY_ICONS = {
+  private: SketchVisibilityPrivate,
+  friends: SketchVisibilityFriends,
+  link: SketchVisibilityPublic,
+} as const;

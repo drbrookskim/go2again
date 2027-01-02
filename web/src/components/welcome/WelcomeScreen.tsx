@@ -10,12 +10,12 @@ import { BrandMark } from '@/components/ui/BrandMark';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
 import {
   SketchArrowRight,
-  SketchBookmark,
-  SketchFriends,
-  SketchLog,
   SketchLogin,
+  SketchNavBookmark,
+  SketchNavHeart,
+  SketchNavSettings,
+  SketchNavShare,
   SketchPin,
-  SketchUser,
 } from '@/components/ui/SketchIcons';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { UserAccountBadge } from '@/components/ui/UserAccountBadge';
@@ -41,28 +41,28 @@ const MENU_SHORTCUTS = [
     href: '/home',
     title: 'MY',
     desc: '내 등록 맛집 · 리스트/박스',
-    icon: SketchBookmark,
+    icon: SketchNavHeart,
     accent: true,
   },
   {
     href: '/records',
     title: '북마크',
     desc: '다녀왔어요 · 방문예정 · 컬렉션',
-    icon: SketchLog,
+    icon: SketchNavBookmark,
     accent: false,
   },
   {
     href: '/friends',
     title: '친구',
     desc: '맞팔 친구 맛집 · 초대 링크',
-    icon: SketchFriends,
+    icon: SketchNavShare,
     accent: false,
   },
   {
     href: '/me',
     title: '설정',
     desc: '지도 앱 · 맛집 지도 링크',
-    icon: SketchUser,
+    icon: SketchNavSettings,
     accent: false,
   },
 ] as const;

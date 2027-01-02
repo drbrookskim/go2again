@@ -11,8 +11,7 @@ import { AvatarGroup } from '@/components/ui/AvatarGroup';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
-import { SketchGridView, SketchListView } from '@/components/ui/SketchIcons';
-import { SketchUser } from '@/components/ui/SketchIcons';
+import { SketchGridView, SketchListView, SketchNavHeart, SketchUser, VISIBILITY_ICONS } from '@/components/ui/SketchIcons';
 import { SpringTabPill } from '@/components/ui/SpringTabPill';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { formatPlaceRegion } from '@/domain/format';
@@ -458,12 +457,13 @@ function FlipPlaceCard({
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-[11px] font-semibold text-ink-muted">MY 등록</dt>
                 {place.myRegistered === false ? (
-                  <dd className="inline-flex items-center rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-ink-muted">
-                    MY 미등록
+                  <dd className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+                    <SketchNavHeart size={10} />
+                    <span>MY 미등록</span>
                   </dd>
                 ) : (
                   <dd className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
-                    <span aria-hidden="true">✓</span>
+                    <SketchNavHeart size={10} />
                     <span>MY 등록됨</span>
                   </dd>
                 )}
@@ -473,13 +473,17 @@ function FlipPlaceCard({
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-[11px] font-semibold text-ink-muted">공개 범위</dt>
                 <dd
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                     effectiveVis === 'private'
                       ? 'border-line bg-surface-2 text-ink-muted'
                       : 'border-brand/40 bg-brand-soft text-brand'
                   }`}
                 >
-                  {VISIBILITY_LABELS[effectiveVis]}
+                  {(() => {
+                    const VisIcon = VISIBILITY_ICONS[effectiveVis];
+                    return <VisIcon size={11} />;
+                  })()}
+                  <span>{VISIBILITY_LABELS[effectiveVis]}</span>
                 </dd>
               </div>
               <p className="text-right text-[10px] font-medium leading-tight text-ink-muted">

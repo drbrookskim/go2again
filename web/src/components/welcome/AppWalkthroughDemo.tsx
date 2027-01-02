@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AvatarGroup, type AvatarGroupItem } from '@/components/ui/AvatarGroup';
 import { LinkButton } from '@/components/ui/Button';
 import { SketchCategoryIcon } from '@/components/ui/SketchCategoryIcon';
+import { VISIBILITY_ICONS } from '@/components/ui/SketchIcons';
 import { buildExternalMapUrl, EXTERNAL_MAP_LABELS, EXTERNAL_MAP_TARGETS } from '@/lib/deeplink';
 import type { Visibility } from '@/types/api';
 
@@ -226,21 +227,25 @@ export function AppWalkthroughDemo({ ctaHref }: { ctaHref: string }) {
           <div className="space-y-3">
             <p className="text-xs font-bold text-ink">2. 장소별 공유 범위를 바꾸고 카드를 뒤집어 보세요</p>
             <div className="grid grid-cols-3 gap-1.5">
-              {VIS_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={visibility === opt.value}
-                  onClick={() => setVisibility(opt.value)}
-                  className={`min-h-9 cursor-pointer rounded-full border px-2 text-xs font-bold transition ${
-                    visibility === opt.value
-                      ? 'border-brand bg-brand-soft text-brand'
-                      : 'border-line bg-surface text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+              {VIS_OPTIONS.map((opt) => {
+                const VisIcon = VISIBILITY_ICONS[opt.value];
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={visibility === opt.value}
+                    onClick={() => setVisibility(opt.value)}
+                    className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-xs font-bold transition ${
+                      visibility === opt.value
+                        ? 'border-brand bg-brand-soft text-brand'
+                        : 'border-line bg-surface text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    <VisIcon size={13} />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
             </div>
             <div className="flex gap-2">
               <button
